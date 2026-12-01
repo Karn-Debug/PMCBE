@@ -1018,6 +1018,7 @@ enum AtelierReview {
   SUPERSEDED
 }
 model AtelierWorkspace {
+  permissionMasters PmcPermissionMaster[]
   id String @id
   registerImports PmcRegisterImport[]
   users AtelierUser[]
@@ -1060,6 +1061,9 @@ model AtelierSession {
   @@index([expiresAt])
 }
 model AtelierSociety {
+  permissionEntries PmcPermissionEntry[]
+  citizenSnapshot PmcCitizenSnapshot?
+  permissionExpiryDays Int @default(30)
   number Int @id @default(autoincrement())
   premises PmcPremises[]
   documents PmcDocument[]
@@ -1226,4 +1230,103 @@ model PmcRegisterImport {
   digest String
   createdAt DateTime @default(now())
   @@id([workspaceId, scope, digest])
+}
+
+enum PmcPermissionFileKind {
+  certificate
+  demand_note
+  receipt_note
+  notesheet
+  drawings
+}
+enum PmcPermissionStatus {
+  pending
+  applied
+  in_progress
+  approved
+  expired
+  rejected
+  document_missing
+  not_applied
+  paid
+}
+model PmcPermissionMaster {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  ref String?
+  name String
+  nameKey String
+  active Boolean @default(true)
+  type String?
+  schemes String[] @default([])
+  stage String?
+  compliance String?
+  aiText String?
+  entries PmcPermissionEntry[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([workspaceId,ref])
+  @@unique([workspaceId,nameKey])
+}
+model PmcPermissionEntry {
+  id String @id @default(cuid())
+  societyNumber Int
+  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  masterId String?
+  master PmcPermissionMaster? @relation(fields:[masterId],references:[id],onDelete:Restrict)
+  headKey String?
+  parentId String?
+  parent PmcPermissionEntry? @relation("PmcPermissionTree",fields:[parentId],references:[id],onDelete:Cascade)
+  children PmcPermissionEntry[] @relation("PmcPermissionTree")
+  name String
+  nameKey String
+  phase String
+  stage String?
+  type String?
+  iodRefs String?
+  externalRef String?
+  addedByAi Boolean @default(false)
+  aiConfidence Float?
+  flagged Boolean @default(false)
+  status PmcPermissionStatus @default(pending)
+  teamId String?
+  consultantId String?
+  expDate DateTime? @db.Date
+  compliance String?
+  aiText String?
+  remark String?
+  updatedBy String?
+  files PmcPermissionFile[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([societyNumber,externalRef])
+  @@unique([societyNumber,headKey])
+  @@unique([societyNumber,nameKey])
+  @@unique([societyNumber,masterId])
+  @@index([parentId])
+}
+model PmcPermissionFile {
+  id String @id @default(cuid())
+  entryId String
+  entry PmcPermissionEntry @relation(fields:[entryId],references:[id],onDelete:Cascade)
+  kind PmcPermissionFileKind
+  filename String
+  bytes Bytes
+  mime String
+  uploadedBy String
+  remark String?
+  expDate DateTime? @db.Date
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([entryId])
+}
+model PmcCitizenSnapshot {
+  societyNumber Int @id
+  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  proposal String
+  response Json
+  fetchedAt DateTime
+  requestedAt DateTime
+  fetchedBy String
 }

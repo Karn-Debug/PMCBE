@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "db:start": "tsx scripts/local-db.ts",
     "db:migrate": "prisma migrate deploy",
+    "permissions:seed": "tsx scripts/seed-permissions.ts",
     "db:seed": "tsx prisma/seed.ts",
     "test": "tsx --test test/*.test.ts",
     "import:reference": "tsx scripts/import-reference.ts",

@@ -1,0 +1,4101 @@
+[
+  {
+    "ref": "25188",
+    "name": "'P' Form for permanent water conn.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25189",
+    "name": "12mtr Road",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25190",
+    "name": "353A Form for work completion on site.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25191",
+    "name": "A.A. & C No dues Pending Certificate from MCGM",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25192",
+    "name": "A.E.W.W (Water Works) Remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25193",
+    "name": "ADC premium",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25194",
+    "name": "Adequate & decent temporary sanitary accommodation on construction site",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25195",
+    "name": "Adequate Safeguards to be employed with consultation with SWM Dept.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25196",
+    "name": "All due clearance from A.E.W.W. D Ward - Tax Clearance",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25197",
+    "name": "All paid receipts",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25198",
+    "name": "All paid receipts for all unclosed demand note",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25199",
+    "name": "Amend - 1",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25200",
+    "name": "Amend - 2",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25201",
+    "name": "Amend - 3",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25202",
+    "name": "Amend - 4",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25203",
+    "name": "AMSL Survey - Certificate for height Verification of the building from private site surveyor along with Block Plan + Section. (For ‘P’, ‘K’, ‘H’, ‘L’ – Ward).",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25204",
+    "name": "Application Letter by consultant, Appendix II by Consultant with Developers Signature, Lic. Copy of Plumber and Drainage completion Plans.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25205",
+    "name": "Application Letter for OC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25206",
+    "name": "Appointment/Acceptance & Valid License of Public Health Consultant (SWD, SP, SWM, SO, PCO).",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25207",
+    "name": "Appointment/Acceptance of architect",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25208",
+    "name": "Appointment/Acceptance of licenced plumber",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25209",
+    "name": "Architect Application cum compliance report for First CC.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25210",
+    "name": "Architect Application letter",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25211",
+    "name": "Architect Report",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25212",
+    "name": "Assessment Bills and respective Paid Receipts",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25213",
+    "name": "Auto DCR drawing",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25214",
+    "name": "Bank Guarantee submission Letter",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25215",
+    "name": "BEST Electric Connection for Construction",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25216",
+    "name": "Best NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25217",
+    "name": "BG with stamp duty, SWM NOC, challan loading and unloading details from developers, validity of permission",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25218",
+    "name": "Board displaying project development details",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25219",
+    "name": "Borewell permission from PCO & HE department",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25220",
+    "name": "Building Completion Certificate (BCC)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25221",
+    "name": "C.T.S Plan",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25222",
+    "name": "Car Lift Certificate & Passenger Lift Certificate.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25223",
+    "name": "Carriageway Permission",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25224",
+    "name": "CC - Estate Further",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25225",
+    "name": "CC - Estate Plinth",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25226",
+    "name": "CC Validity with paid receipts",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25227",
+    "name": "CFO Completion NOC from Fire Dept.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25228",
+    "name": "CFO NOC - 1",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25229",
+    "name": "CFO NOC - 2",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25230",
+    "name": "CFO NOC - 3",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25231",
+    "name": "CFO NOC Issue letter & Drawing",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25232",
+    "name": "CFO NOC to OC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25233",
+    "name": "CHIEF CONTROLLER OF EXPLOSIVES",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25234",
+    "name": "Civil Aviation NOC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25235",
+    "name": "Cliff Stability certificate",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25236",
+    "name": "Collector NOC if applicable",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25237",
+    "name": "Collector Office for Non-Agriculture - Order/Approval",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25238",
+    "name": "Completion Certificate, Lic. Copy of Engineer, Calculation and RCC Plans.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25239",
+    "name": "Completion Letter from Parking installation consultant for stack parking & puzzle parking.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25240",
+    "name": "Compliance Check Report",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25241",
+    "name": "Compliance of ChE. DP and MC in Report",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25242",
+    "name": "Compliance of Rejection points, if any.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25243",
+    "name": "Compliances Letter - CC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25244",
+    "name": "Comprehensive indemnity bond by owner (Rs.500 stamp paper to be registered)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25245",
+    "name": "Comprehensive Undertaking - MCGM (CC)",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25246",
+    "name": "Comprehensive Undertaking - MCGM (OC)",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25247",
+    "name": "Construct compound wall on all sides of the plot as per approved plan.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25248",
+    "name": "Construction area certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25249",
+    "name": "CRZ NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25250",
+    "name": "CSLR Plot boundary demarcation",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25251",
+    "name": "CSLR/CS Plan",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25252",
+    "name": "CTS Plan",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25253",
+    "name": "Curvature Demarcation",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25254",
+    "name": "Curvature Setback Handover",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25255",
+    "name": "DCP - Police Department",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25256",
+    "name": "Debris Demolition paid receipt",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25257",
+    "name": "Debris NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25258",
+    "name": "Deed of conveyance (True copy)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25259",
+    "name": "DEFENCE (COD)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25260",
+    "name": "Deficiency plans with area calculation for payment sheet",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25261",
+    "name": "Demand Register Compy of existing tenants",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25262",
+    "name": "demolition",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25263",
+    "name": "Demolition of existing building",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25264",
+    "name": "Developer registration on AutoDCR",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25265",
+    "name": "Developer/ Owner Application for Excavation permission submitted copy",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25266",
+    "name": "Developer/ Owner letter for water to be used for construction",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25267",
+    "name": "Development agreement of power of attorney",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25268",
+    "name": "Development charges",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25269",
+    "name": "Directorate of Industries  - IT Additional FSI",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25270",
+    "name": "Display Board",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25271",
+    "name": "Doctor Appointment",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25272",
+    "name": "Down take Design",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25273",
+    "name": "Drainage Approval (By Licensed Plumber)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25274",
+    "name": "Drawing as per requirements of client and confirmation after completion of dwg. from client.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25275",
+    "name": "Dust Bin - Photograph",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25276",
+    "name": "E.E. (M.&E.) NOC for Mechanical Ventilation",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25277",
+    "name": "E.E.(M.&E.)/consultants remark for basement ventilation",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25278",
+    "name": "E.E.(T.&C.) NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25279",
+    "name": "Earlier payment sheet and paid receipts",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25280",
+    "name": "Email id - Updated AutoDCR",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25281",
+    "name": "Environmental Impact Assessment Report",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25282",
+    "name": "Estate Department OC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25283",
+    "name": "Estate EODB NOC to CC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25284",
+    "name": "Estate Formal NOC to CC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25285",
+    "name": "Estate Lease Transfer",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25286",
+    "name": "Estate NOC to FCC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25287",
+    "name": "Estate Noc to OC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25288",
+    "name": "Estate OTP - NOC to CC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25289",
+    "name": "Exact Tree location on site",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25290",
+    "name": "Excavation permission from collector (MSD)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25291",
+    "name": "Excavation Permission to be submitted before work start Notice instead of Issue of First CC, Request letter from Developer/ Owner.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25292",
+    "name": "Existing authenticity of structure/approved plan",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25293",
+    "name": "Existing structure demolition photos",
+    "type": null,
+    "active": false,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25294",
+    "name": "Existing Structure shall be demolished or Phase programme shall be approved – Latest photo of Vacant plot",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25295",
+    "name": "Extra Water & Sewerage Charges paid receipt",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25296",
+    "name": "Extra Water charges and extra Sewerage charges to be paid",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25297",
+    "name": "FCC 1",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25298",
+    "name": "FCC 2",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25299",
+    "name": "FCC 3",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25300",
+    "name": "FCC 4",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25301",
+    "name": "Feasibility report for basement by Geologist",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25302",
+    "name": "Final NOC from ward along with receipt of possession and other details of PAPs",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25303",
+    "name": "Fire Safety Appointment/Acceptance letter & Valid License Copy",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25304",
+    "name": "Form 33(7)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25305",
+    "name": "Form 44/69",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25306",
+    "name": "Fresh tax clearance certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25307",
+    "name": "Fungible Installment Approval",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25308",
+    "name": "Fungible premium",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25309",
+    "name": "Fungible Table",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25310",
+    "name": "G.I. Sheet at plot boundary & compound wall photos.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25311",
+    "name": "GBR for 33(7)(B) incentive",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25312",
+    "name": "Geological Test Report",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25313",
+    "name": "H.E. OC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25314",
+    "name": "Height verification",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25315",
+    "name": "High Rise committee NOC (>120 m)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25316",
+    "name": "High Rise NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25317",
+    "name": "Hydraulic Engineer (H.E.) Remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25318",
+    "name": "Hydrualic (H.E.) NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25319",
+    "name": "Indemnity Bond - MCGM - OC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25320",
+    "name": "Indemnity Bond - MCGM -CC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25321",
+    "name": "Indemnity Bond before CC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25322",
+    "name": "Individual BUA Diagram",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25323",
+    "name": "Inspection extract",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25324",
+    "name": "Internal Drainage",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25325",
+    "name": "Internal SWD",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25326",
+    "name": "Internal SWD completion from consultant",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25327",
+    "name": "IOD",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25328",
+    "name": "Janta Insurance Appointment/Acceptance letter.",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25329",
+    "name": "Labour Welfare premium",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25330",
+    "name": "Last Approved Plan",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25331",
+    "name": "Latest Approved Plan to submit",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25332",
+    "name": "Letter for RCC Frame structure, cantilever projections and wall thickness",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25333",
+    "name": "Letter for water tanker",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(19)",
+      "33(20)(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25334",
+    "name": "Letter from Owner/Developer.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25335",
+    "name": "Licensed Plumber Appointment, Acceptance, Valid license & Sanitary arrangement plan.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25336",
+    "name": "M & E Consultants appointment, acceptance, certificate & NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25337",
+    "name": "Material Testing report",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25338",
+    "name": "MCGM Final OC- now issued with BCC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25339",
+    "name": "MCGM Undertaking (Registered)",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25340",
+    "name": "Mechanical Ventilation NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25341",
+    "name": "MEP Consultant Appointment",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25342",
+    "name": "Metro NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25343",
+    "name": "MHADA LOI",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25344",
+    "name": "MHADA No Dues",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25345",
+    "name": "MHADA NOC for exact surplus",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25346",
+    "name": "Mhada NOC Surplus Area",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25347",
+    "name": "MHADA NOC to CC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25348",
+    "name": "MHADA NOC to OC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25349",
+    "name": "MHADA NOC with tenant list & plan",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25350",
+    "name": "MHADA Revalidation NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25351",
+    "name": "MHADA Revised 5% NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25352",
+    "name": "MHADA Split NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25353",
+    "name": "MHCC NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25354",
+    "name": "MMRC NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25355",
+    "name": "MOEF",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25356",
+    "name": "MoEF NOC (>20000 sq.m)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25357",
+    "name": "Mono Rail NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25358",
+    "name": "Monthly progress report & LS, Arch as well.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25359",
+    "name": "N.A. (Non – Agricultural permission)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25360",
+    "name": "Nalla Completion",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25361",
+    "name": "Nalla Remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25362",
+    "name": "Name Plate Board - Photograph",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25363",
+    "name": "National Monuments Authority (NMA)",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25364",
+    "name": "NAVAL (Navy) - Naval Armament Depot",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25365",
+    "name": "Navy Defense NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25366",
+    "name": "Neighbourhood drawing",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25367",
+    "name": "No Dues Certificate by A.E.W.W. (Water Works)",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25368",
+    "name": "No Dues Certificate from Assessment Department",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25369",
+    "name": "NOC from Electric Power Supply company",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25370",
+    "name": "NOC from Tree Authority/ Horticulturist",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25371",
+    "name": "NOC from ward with List of Members and other details",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25372",
+    "name": "Noted by Owner/ Developer Letter for required conditions",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25373",
+    "name": "OC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25374",
+    "name": "OHT Photograph along with Ladder connecting to OHT",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25375",
+    "name": "Oil and Gas pipelines department",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25376",
+    "name": "Open space Charges",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25377",
+    "name": "Owners affidavit for area of plot",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25378",
+    "name": "P.R. Card (In words)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25379",
+    "name": "Parking Maintenance Undertaking",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25380",
+    "name": "Parking NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25381",
+    "name": "Parking remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25382",
+    "name": "Parking/ Traffic consultant NOC with Drawing",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25383",
+    "name": "Pathway - Photograph",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25384",
+    "name": "Payment sheet",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25385",
+    "name": "Payment sheet and check earlier paid payment",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25386",
+    "name": "Payment To be paid before issue of OCC, if any (Demand note to be generated by Architect office).",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25387",
+    "name": "PCO NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25388",
+    "name": "PCO One time charges",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25389",
+    "name": "PCO Premium deposit (MCGM)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25390",
+    "name": "Pest control agency Appointment/Acceptance letter & Valid License copy",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25391",
+    "name": "Pest Control Officer (P.C.O.) Remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25392",
+    "name": "Pest Control Private",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25393",
+    "name": "Photo of Display Board with all required details",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25394",
+    "name": "Plinth completion certificate",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25395",
+    "name": "Plinth Plan",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25396",
+    "name": "Plinth Stability report",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25397",
+    "name": "Plot Demarcation",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25398",
+    "name": "Police Noc",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25399",
+    "name": "PORT TRUST (Mumbai Port Trust)",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25400",
+    "name": "PRC in name of owner",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25401",
+    "name": "Premium Deposits",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25402",
+    "name": "Property Card Name updation + A31:A34",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25403",
+    "name": "Property Card Updation",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25404",
+    "name": "Puzzle Parking Video + Photo",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25405",
+    "name": "PWD License",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25406",
+    "name": "Quality of Work Certificate and Completion of Work Certificate along with Lic. Copy of Site supervisor.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25407",
+    "name": "RAILWAY AUTHORITY",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25408",
+    "name": "Rain Water Harvesting Completion letter from Consultant along with Photos of RWH System on site.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25409",
+    "name": "RCC Consultant Appointment letter, Acceptance letter & Valid License Copy.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25410",
+    "name": "RCC Design & Calculations (As per relevant IS Code)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25411",
+    "name": "RCC Design calculation & Drawing for Entire building.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25412",
+    "name": "RCC Letter - frame structure not less than 230mm",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25413",
+    "name": "RCC Stability Certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25414",
+    "name": "Registered Comprehensive Undertaking",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25415",
+    "name": "Registered undertaking before CC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25416",
+    "name": "Requisite documents for SWM NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25417",
+    "name": "RERA Certificate",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25418",
+    "name": "RL Demarcation",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25419",
+    "name": "ROAD OWNING AGENCY",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25420",
+    "name": "Royalty Collector",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25421",
+    "name": "Royalty NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25422",
+    "name": "RUT for maintenance of parking",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25423",
+    "name": "RWH (Rain water Harvesting) Design",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25424",
+    "name": "RWH Appointment, acceptance, licence, design & calculations",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25425",
+    "name": "S.O. retain street conn. permission",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25426",
+    "name": "S.P(P&D) NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25427",
+    "name": "Safety officer appointment, acceptance and certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25428",
+    "name": "Self-declaration by Owner/ Developer for No trees affected",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25429",
+    "name": "Set back Handing Over/ Any Reservation of plot  - PRC in the name of MCGM.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25430",
+    "name": "Setback Demarcation through A.E.(Survey)/E.E.(T&C)/D.I.L.R.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25431",
+    "name": "Setback Handover",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25432",
+    "name": "Sewarage NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25433",
+    "name": "Sewerage Project (SP) P&D Remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25434",
+    "name": "Signed Payment Sheet, Demand Notes & respective Paid Receipts in sequence within same PDF.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25435",
+    "name": "Site boundary/ dimensions to be verified as per IOD plans",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25436",
+    "name": "Site inspection and photographs",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25437",
+    "name": "Site Supervision Completion Certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25438",
+    "name": "Site Supervisor Appointment and Acceptance",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25439",
+    "name": "Site Supervisor appointment, acceptance and license",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25440",
+    "name": "Smoke & Pond test certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25441",
+    "name": "Smoke & Ponding Test letter from Plumber",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25442",
+    "name": "Society Formation",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25443",
+    "name": "Society GBR",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25444",
+    "name": "Society NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25445",
+    "name": "Society Registration Certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25446",
+    "name": "SPP & D Completion",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25447",
+    "name": "Stack Parking Video + Photo",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25448",
+    "name": "Staircase premium",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25449",
+    "name": "Storm Water Drain (SWD) Remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25450",
+    "name": "Storm Water NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25451",
+    "name": "Structural Consultant Completion Certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25452",
+    "name": "Structural Design and Calculations",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25453",
+    "name": "Structural Engineer appointment, Acceptance & Valid License copy",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25454",
+    "name": "Structural Stability Certificate",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25455",
+    "name": "Submitted Bank Guarantee with stamp duty acknowledgment from H.C. (Exp)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25456",
+    "name": "Supervision Completion Certificates",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25457",
+    "name": "Surrounding Open Space, Parking Spaces and Terrace – Photograph",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25458",
+    "name": "SWD Completion",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25459",
+    "name": "SWD NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25460",
+    "name": "SWM Challans",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25461",
+    "name": "SWM NOC & BG",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25462",
+    "name": "SWM Plan - Debris Management Plan",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25463",
+    "name": "Tax Clearance certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25464",
+    "name": "Tax Clearance Certificate - A.A. & C. - CC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25465",
+    "name": "Tax Clearance Certificate- A.A. & C. - OC",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25466",
+    "name": "TDR utilization with DRC if any",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25467",
+    "name": "The Chief Inspector of Factories",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25468",
+    "name": "The Power Distribution / Supply Agency - Including High Tension Line NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25469",
+    "name": "Third Party Insurance",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(12) (A)/(B)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25470",
+    "name": "Title certificate (Original)",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25471",
+    "name": "Traffic Impact Assessment Report",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(9)"
+    ]
+  },
+  {
+    "ref": "25472",
+    "name": "Tree Consultant/ Horticulturist Appointment/Acceptance letter",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25473",
+    "name": "Tree Consultant/ Horticulturist Valid License copy/ B.Sc. (Botany)/ Horticulture/ Agriculture Graduation Certificate",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25474",
+    "name": "Tree NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25475",
+    "name": "Tree NOC  - Completion Certificate for Plantation of Trees for OCC.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25476",
+    "name": "Triparty Agreement between Developer, BMC & PAP",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25477",
+    "name": "ULC NOC",
+    "type": "IOD",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25478",
+    "name": "Undertaking + Consent from purchaser - Undertaking is to be given by developer for unfinished or raw flats. (As Format).",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25479",
+    "name": "Undertaking for installment",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25480",
+    "name": "Update paid receipts from SE’s console.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25481",
+    "name": "Valid BG",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25482",
+    "name": "Valid Janta Insurance Policy with Site address",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25483",
+    "name": "Valid Online SWM Remarks",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25484",
+    "name": "Valid SWM NOC",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25485",
+    "name": "Vermiculture bin NOC from MCGM and Photograph of Vermiculture Bin on site.",
+    "type": null,
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(20)(B)"
+    ]
+  },
+  {
+    "ref": "25486",
+    "name": "Vermiculture Design",
+    "type": "OC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25487",
+    "name": "Water Pipe Line Dept NOC Plot",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": []
+  },
+  {
+    "ref": "25488",
+    "name": "Water Works NOC",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(11)",
+      "33(20)(B)",
+      "33(7) (A)/(B)",
+      "33(9)",
+      "NMMC"
+    ]
+  },
+  {
+    "ref": "25489",
+    "name": "Work Start Notice",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(12) (A)/(B)",
+      "33(7) (A)/(B)"
+    ]
+  },
+  {
+    "ref": "25490",
+    "name": "Workman Policy",
+    "type": "CC",
+    "active": true,
+    "stage": null,
+    "compliance": null,
+    "aiText": null,
+    "schemes": [
+      "33(7) (A)/(B)"
+    ]
+  }
+]

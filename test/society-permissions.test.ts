@@ -49,79 +49,196 @@ test("a society links a citizen-search match and reads its saved proposal within
   const path = base + "/" + societyRef(society.number) + "/permissions";
   const foreignPath = base + "/" + societyRef(foreign.number) + "/permissions";
   const proposal = "P-21143/2024/(762)/D Ward/GIRGAUM";
-  const original = process.env.BATMAN_SECURITY_KEY;
-  process.env.BATMAN_SECURITY_KEY = "test-only";
-  t.after(() => {
-    if (original === undefined) delete process.env.BATMAN_SECURITY_KEY;
-    else process.env.BATMAN_SECURITY_KEY = original;
-  });
-  const upstream: string[] = [];
+
+  const calls: string[] = [];
   let failure = false;
   t.mock.method(globalThis, "fetch", async (input: URL, init: RequestInit) => {
     const url = new URL(input);
-    upstream.push(url.pathname);
-    if (url.hostname === "citizen-search.vercel.app") {
-      assert.equal(init.method, "POST");
-      assert.deepEqual(JSON.parse(String(init.body)), {
-        ctsNo: "762",
-        details: false,
-        maxDetailRecords: 3,
-        fileMode: "onDemand",
-      });
+    assert.equal(url.hostname, "citizen-search-bsqoooz56-stallion7.vercel.app");
+    calls.push(url.pathname);
+    const body = JSON.parse(String(init.body));
+    if (url.pathname === "/api/citizen-search") {
+      assert.equal(body.ctsNo, "762");
+      assert.equal(body.details, false);
       return Response.json({
         result: { records: [{ projectNo: proposal }], totalRecords: 1 },
       });
     }
-    assert.equal(url.origin, "https://api.dev.batman.co.in");
-    assert.equal(url.searchParams.get("security_key"), "test-only");
-    assert.equal(url.searchParams.get("proposal_no"), proposal);
-    if (failure) return new Response("internal information", { status: 500 });
+    assert.equal(url.pathname, "/api/citizen-search/project");
+    assert.equal(body.projectNo, proposal);
+    assert.ok(body.sections.includes("nocApplications"));
+    if (failure)
+      return new Response("private upstream failure", { status: 502 });
     return Response.json({
       success: true,
-      data: url.pathname.endsWith("permissions")
-        ? { groups: [] }
-        : { response: { details: { fileNumber: proposal } } },
+      projectNo: proposal,
+      details: { fileNumber: proposal, notesheets: [] },
+      extra: { retained: true },
     });
   });
   const client = request.agent(app);
-  await client.get(path + "/project").expect(401);
-  await client
+  await client.get(path + "/structure").expect(401);
+  const login = await client
     .post("/api/pmc/auth/login")
     .send({ email, password })
     .expect(200);
-  await client
-    .post(foreignPath + "/search")
-    .send({ ctsNo: "762" })
-    .expect(404);
+  const actor = login.body.id;
   await client.get(foreignPath + "/structure").expect(404);
-  await client.get(path + "/project").expect(409);
-  assert.equal(upstream.length, 0);
-  const found = await client
-    .post(path + "/search")
-    .send({ ctsNo: "762" })
+  assert.equal((await client.get(path + "/structure")).body.initialized, false);
+  await Promise.all(
+    [1, 2].map(() => client.post(path + "/structure/initialize").expect(204)),
+  );
+  const structure = async () =>
+    (await client.get(path + "/structure").expect(200)).body;
+  const initial = await structure();
+  assert.equal(initial.groups.length, 3);
+  const [pre, iod, post] = initial.groups;
+  assert.deepEqual(iod.children.map((r: any) => r.head_key).sort(), [
+    "further_cc",
+    "oc",
+    "plinth_cc",
+  ]);
+  assert.equal(calls.length, 0);
+  const masters = (await client.get("/api/pmc/permission-masters").expect(200))
+    .body;
+  assert.equal(masters.length, 303);
+  assert.equal(masters.filter((r: any) => r.active).length, 302);
+  const madeMaster = (
+    await client
+      .post("/api/pmc/permission-masters")
+      .send({ name: "Workspace permission", type: "CC", schemes: ["33(9)"] })
+      .expect(200)
+  ).body;
+  await client
+    .put("/api/pmc/permission-masters/" + madeMaster.id)
+    .send({ ...{ name: "Updated workspace permission", active: false } })
     .expect(200);
-  assert.equal(found.body.records[0].projectNo, proposal);
-  const change = {
-    id: societyRef(society.number),
-    updatedAt: society.updatedAt.toISOString(),
-    fields: { proposalNumber: proposal },
-  };
-  await client.patch(base).send([change]).expect(200);
-  await client.patch(base).send([change]).expect(409);
-  const saved = await client.get(base + "/" + change.id).expect(200);
-  assert.equal(saved.body.proposalNumber, proposal);
+  const add = (data: object) => client.post(path + "/structure").send(data);
+  const global = (
+    await add({
+      parentId: pre.id,
+      masterId: masters.find((r: any) => r.active).id,
+    }).expect(200)
+  ).body;
+  await add({ parentId: pre.id, masterId: global.masterId }).expect(409);
+  await add({ parentId: iod.id, name: "Invalid branch" }).expect(400);
+  await add({ parentId: pre.id, masterId: madeMaster.id }).expect(404);
+  const custom = (
+    await add({
+      parentId: iod.children[0].id,
+      name: "Fire review",
+      teamId: actor,
+      remark: "Site inspection",
+    }).expect(200)
+  ).body;
+  const updatedMasters = (
+    await client.get("/api/pmc/permission-masters").expect(200)
+  ).body;
+  assert.ok(
+    updatedMasters.some(
+      (m: any) => m.id === custom.masterId && m.name === "Fire review",
+    ),
+  );
+  await client
+    .patch(path + "/structure/" + iod.id)
+    .send({ expDate: "2027-04-20", remark: "IOD review" })
+    .expect(200);
+  await client
+    .patch(path + "/structure/" + iod.id)
+    .send({ name: "Renamed IOD" })
+    .expect(400);
+  const more = masters
+    .filter((m: any) => m.active && m.id !== global.masterId)
+    .slice(0, 2);
+  await add([
+    { parentId: pre.id, masterId: more[0].id },
+    { parentId: iod.id, name: "Bad parent" },
+  ]).expect(400);
+  const batch = await add(
+    more.map((m: any) => ({ parentId: pre.id, masterId: m.id })),
+  ).expect(200);
+  assert.equal(batch.body.length, 2);
+  const sub = (
+    await add({ parentId: custom.id, name: "Inspection signoff" }).expect(200)
+  ).body;
+  await client
+    .patch(path + "/structure/" + custom.id)
+    .send({ parentId: sub.id })
+    .expect(400);
+  await client
+    .patch(path + "/structure/" + custom.id)
+    .send({ parentId: post.id, consultantId: actor, expDate: "2027-01-01" })
+    .expect(200);
+  await client
+    .patch(path + "/structure/" + sub.id)
+    .send({ status: "applied" })
+    .expect(200);
+  const files = path + "/structure/" + sub.id + "/files";
+  const file = (
+    await client
+      .post(files)
+      .field("kind", "certificate")
+      .attach("file", Buffer.from("%PDF-1.4 test"), "cert.pdf")
+      .expect(201)
+  ).body;
+  const branch = (await structure()).groups[2].children[0];
+  assert.equal(branch.permission_status, "approved");
+  assert.equal(branch.children[0].permission_phase, "post_iod");
+  const view = await client.get(files + "/" + file.id + "/view").expect(200);
+  assert.match(view.headers["content-disposition"], /^inline/);
+  assert.equal(view.body.toString(), "%PDF-1.4 test");
+  await client
+    .get(files + "/" + file.id + "/download")
+    .expect("content-disposition", /^attachment/)
+    .expect(200);
+  await client
+    .get(foreignPath + "/structure/" + sub.id + "/files/" + file.id + "/view")
+    .expect(404);
+  await client
+    .patch(files + "/" + file.id)
+    .send({ kind: "drawings", remark: "Updated", expDate: "2027-01-01" })
+    .expect(204);
+  assert.equal(
+    (await structure()).groups[2].children[0].children[0].permission_status,
+    "applied",
+  );
+  await client.delete(files + "/" + file.id).expect(204);
+  await client
+    .patch(path + "/structure/settings")
+    .send({ days: 12 })
+    .expect(204);
+  assert.equal((await structure()).expiry_days, 12);
+  await client.delete(path + "/structure/" + custom.id).expect(409);
+  await client.delete(path + "/structure/" + sub.id).expect(204);
+  await client.get(path + "/project").expect(409);
+  assert.equal(
+    (
+      await client
+        .post(path + "/search")
+        .send({ ctsNo: "762" })
+        .expect(200)
+    ).body.records[0].projectNo,
+    proposal,
+  );
+  await client
+    .post(path + "/project/sync")
+    .send({ projectNo: proposal })
+    .expect(204);
+  assert.equal(
+    (await client.get(path + "/project").expect(200)).body.response.extra
+      .retained,
+    true,
+  );
+  await client.get(path + "/project").expect(200);
+  assert.equal(calls.length, 2);
+  failure = true;
+  await client.post(path + "/project/sync").expect(502);
+  assert.equal(
+    (await client.get(path + "/project")).body.response.details.fileNumber,
+    proposal,
+  );
   await client
     .post(path + "/search")
     .send({ ctsNo: "762" })
     .expect(409);
-  await client.get(path + "/project").expect(200);
-  await client.get(path + "/structure").expect(200);
-  assert.deepEqual(upstream, [
-    "/api/citizen-search",
-    "/project/search-projects",
-    "/project/permissions",
-  ]);
-  failure = true;
-  const failed = await client.get(path + "/project").expect(502);
-  assert.doesNotMatch(failed.text, /internal information|test-only/);
 });

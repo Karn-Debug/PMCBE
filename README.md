@@ -184,3 +184,11 @@ The private source snapshot and verification report are under `.local/backups/da
 The reusable `scripts/migrations/transfer-database.mjs` accepts `SOURCE_DATABASE_URL` and destination `DATABASE_URL`. If `SOURCE_DATABASE_URL` is absent, `LOCAL_DB_PASSWORD` selects the original local database on port 55432. Run without arguments to inspect and back up; pass `--apply` to transfer. It requires matching migrated schemas, reads a consistent source snapshot, checks foreign-key order, copies within one destination transaction, and verifies every row before commit. A destination with different existing data is backed up and rejected without changes. An exact repeat verifies the existing data without duplicating it. Stop source writers before a final cutover.
 
 The backend repository's original commit tracked `.local` database files and generated Prisma output. They are now removed from the Git index while retained locally, and the standalone `.gitignore` has been corrected. Existing Git history still contains the earlier files; removing historical copies requires a separately coordinated history cleanup.
+
+## Society permissions
+
+The PMC API stores society permission registers, attachments, and MCGM snapshots in its own PostgreSQL database. After applying Prisma migrations, run `npm run permissions:seed` against the intended database. The seed imports the Stallion global catalogue for each workspace and initializes the six headings for existing societies. Repeating it preserves edits and assignments. New societies have a **Set up permissions** action.
+
+**Permission masters** manages the workspace catalogue. Assign active items in a society or create a custom permission in a branch. A custom permission created in a society also becomes available in its workspace catalogue.
+
+Set `CITIZEN_SEARCH_BASE_URL` to change the Citizen Search service. Selecting a proposal and pressing **Sync** use its project-detail endpoint. Ordinary reads use the saved JSON, including its original document links. A failed sync keeps the previous snapshot.
