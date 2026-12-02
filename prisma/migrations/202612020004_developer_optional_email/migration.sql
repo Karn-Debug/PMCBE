@@ -1,0 +1,1 @@
+ALTER TABLE "PmcDeveloper" ALTER COLUMN "email" DROP NOT NULL;

@@ -1350,7 +1350,7 @@ model PmcDeveloper {
   workspaceId String
   workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   name String
-  email String
+  email String?
   gstin String?
   tradingName String?
   constitution String?

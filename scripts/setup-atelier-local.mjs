@@ -98,10 +98,9 @@ fs.writeFileSync(
     "APP_URL=http://localhost:3000",
     ...[
       "OPENAI_API_KEY",
-      "AWS_REGION",
-      "AWS_ACCESS_KEY_ID",
-      "AWS_SECRET_ACCESS_KEY",
-      "SES_FROM_EMAIL",
+      "BREVO_API_KEY",
+      "BREVO_SENDER_NAME",
+      "BREVO_SENDER_EMAIL",
       "TENDER_PORTAL_ORIGIN",
     ]
       .filter((key) => prior[key])

@@ -21,7 +21,6 @@
     "atelier:dev": "node --env-file=.env.atelier.local --import tsx --watch src/server.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-sesv2": "^3.1183.0",
     "@fontsource/noto-sans": "^5.3.0",
     "@fontsource/noto-sans-devanagari": "^5.3.0",
     "@prisma/adapter-pg": "7.10.1",

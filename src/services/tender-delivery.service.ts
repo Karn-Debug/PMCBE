@@ -1,6 +1,5 @@
 import PDFDocument from "pdfkit";
 import { createRequire } from "node:module";
-import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { HttpError } from "../utils/http-error.js";
 import type { TenderForm } from "./procurement-form.service.js";
 const require = createRequire(import.meta.url);
@@ -92,22 +91,20 @@ export function tenderPdf(society: string, form: TenderForm, closesAt: Date) {
   doc.end();
   return result;
 }
+
 export function mailSettings() {
-  const {
-    AWS_REGION: region,
-    AWS_ACCESS_KEY_ID: accessKeyId,
-    AWS_SECRET_ACCESS_KEY: secretAccessKey,
-    SES_FROM_EMAIL: from,
-    TENDER_PORTAL_ORIGIN: raw,
-  } = process.env;
-  if (!region || !accessKeyId || !secretAccessKey || !from || !raw)
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const email = process.env.BREVO_SENDER_EMAIL?.trim();
+  const name = process.env.BREVO_SENDER_NAME?.trim() || "Stallion";
+  const portal = process.env.TENDER_PORTAL_ORIGIN?.trim();
+  if (!apiKey || !email || !portal)
     throw new HttpError(
       503,
-      "Configure Amazon SES credentials, SES_FROM_EMAIL and TENDER_PORTAL_ORIGIN before floating invitations.",
+      "Configure BREVO_API_KEY, BREVO_SENDER_EMAIL and TENDER_PORTAL_ORIGIN before floating invitations.",
     );
   let origin: URL;
   try {
-    origin = new URL(raw);
+    origin = new URL(portal);
   } catch {
     throw new HttpError(503, "Configure a valid tender portal origin.");
   }
@@ -120,13 +117,9 @@ export function mailSettings() {
     )
   )
     throw new HttpError(503, "Configure an HTTPS tender portal origin.");
-  return {
-    region,
-    credentials: { accessKeyId, secretAccessKey },
-    from,
-    origin: origin.origin,
-  };
+  return { apiKey, sender: { email, name }, origin: origin.origin };
 }
+
 export const tenderMail = {
   async send(
     email: string,
@@ -136,51 +129,41 @@ export const tenderMail = {
     closesAt: Date,
   ) {
     const config = mailSettings();
-    const client = new SESv2Client({
-      region: config.region,
-      credentials: config.credentials,
-      maxAttempts: 1,
-    });
-    try {
-      await client.send(
-        new SendEmailCommand({
-          FromEmailAddress: config.from,
-          Destination: { ToAddresses: [email] },
-          Content: {
-            Simple: {
-              Subject: {
-                Data: "Redevelopment tender · " + society,
-                Charset: "UTF-8",
-              },
-              Body: {
-                Text: {
-                  Data:
-                    "You are invited to submit a redevelopment bid for " +
-                    society +
-                    ". The approved tender is attached. Open your private invitation and enter this email address to complete and sign both bid sections.\n\n" +
-                    config.origin +
-                    "/bid#" +
-                    token +
-                    "\n\nCloses " +
-                    closesAt.toISOString() +
-                    ". Please keep this link private.",
-                  Charset: "UTF-8",
-                },
-              },
-              Attachments: [
-                {
-                  FileName: "redevelopment-tender.pdf",
-                  ContentType: "application/pdf",
-                  ContentDisposition: "ATTACHMENT",
-                  RawContent: attachment,
-                },
-              ],
-            },
+    const link = new URL("/bid", config.origin);
+    link.hash = token;
+    const deadline = closesAt.toISOString();
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        "api-key": config.apiKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: config.sender,
+        to: [{ email }],
+        subject: "Redevelopment tender · " + society,
+        textContent: [
+          "You are invited to submit a redevelopment bid for " + society + ".",
+          "The approved tender is attached. Open the private link and enter this email address to complete and sign both bid sections.",
+          link.href,
+          "Submission deadline: " + deadline,
+          "Please keep this invitation private.",
+        ].join("\n\n"),
+        attachment: [
+          {
+            name: "redevelopment-tender.pdf",
+            content: attachment.toString("base64"),
           },
-        }),
+        ],
+      }),
+    });
+    if (!res.ok || !(await res.json()).messageId)
+      throw new HttpError(
+        502,
+        "Brevo could not accept this tender invitation.",
       );
-    } finally {
-      client.destroy();
-    }
   },
 };

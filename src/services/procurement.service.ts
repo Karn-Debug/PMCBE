@@ -190,12 +190,24 @@ export async function floatTender(
   const { developerIds } = z
     .object({ developerIds: z.array(z.string()).min(1).max(50) })
     .parse(input);
-  mailSettings();
   const developers = await db.pmcDeveloper.findMany({
     where: { workspaceId, id: { in: developerIds } },
   });
   if (developers.length !== new Set(developerIds).size)
     throw new HttpError(400, "Choose developers from this workspace.");
+  const recipientsToInvite = developers.map(
+    ({ id: developerId, name, email }) => {
+      if (!email)
+        throw new HttpError(
+          400,
+          "Add an invitation email for " +
+            name +
+            " in the developer vault first.",
+        );
+      return { developerId, name, email, tenderId: id };
+    },
+  );
+  mailSettings();
   const t = await db.$transaction(async (tx) => {
     await lockTender(tx, id);
     const tender = await tx.pmcTender.findFirstOrThrow({
@@ -212,12 +224,7 @@ export async function floatTender(
         "Approve an open tender before sending invitations.",
       );
     await tx.pmcTenderInvitation.createMany({
-      data: developers.map((d) => ({
-        tenderId: id,
-        developerId: d.id,
-        name: d.name,
-        email: d.email,
-      })),
+      data: recipientsToInvite,
       skipDuplicates: true,
     });
     await tx.pmcTender.update({ where: { id }, data: { stage: "FLOATED" } });
@@ -232,6 +239,9 @@ export async function floatTender(
     where: { tenderId: id, developerId: { in: developerIds } },
   });
   async function deliver(i: (typeof recipients)[number]) {
+    const recipient = recipientsToInvite.find(
+      (r) => r.developerId === i.developerId,
+    )!;
     const token = randomBytes(32).toString("hex"),
       tokenHash = hash(token);
     const claim = await db.pmcTenderInvitation.updateMany({
@@ -245,6 +255,8 @@ export async function floatTender(
       },
       data: {
         delivery: "SENDING",
+        email: recipient.email,
+        name: recipient.name,
         tokenHash,
         leaseUntil: new Date(Date.now() + 10 * 60000),
       },
@@ -252,7 +264,7 @@ export async function floatTender(
     if (!claim.count) return;
     try {
       await tenderMail.send(
-        i.email,
+        recipient.email,
         t.society.societyName,
         token,
         pdf,

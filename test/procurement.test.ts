@@ -6,7 +6,6 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import ExcelJS from "exceljs";
 import { PDFDocument } from "pdf-lib";
-import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { db } from "../src/config/database.js";
 import { app } from "../src/app.js";
 import { societyRef } from "../src/services/atelier-society.service.js";
@@ -24,15 +23,14 @@ test("developer import to signed award, with isolated workspaces and idempotent 
   const paths = "/api/pmc",
     vault = paths + "/developers",
     tenders = paths + "/tenders";
-  const ses = {
-    AWS_ACCESS_KEY_ID: "test-id",
-    AWS_SECRET_ACCESS_KEY: "test-secret",
-    AWS_REGION: "ap-south-1",
-    SES_FROM_EMAIL: "mail@example.test",
+  const settings = {
+    BREVO_API_KEY: "test-only-brevo-key",
+    BREVO_SENDER_NAME: "Stallion",
+    BREVO_SENDER_EMAIL: "mail@example.test",
     TENDER_PORTAL_ORIGIN: "https://example.test",
     OPENAI_API_KEY: "test-only",
   };
-  for (const [key, value] of Object.entries(ses)) {
+  for (const [key, value] of Object.entries(settings)) {
     const previous = process.env[key];
     process.env[key] = value;
     t.after(() => {
@@ -76,7 +74,33 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     .expect(200);
   let documentReads = 0;
   const calls: string[] = [];
+  const mailbox = new Map<string, string>();
+  let firstAttempt = true;
   t.mock.method(globalThis, "fetch", async (url: any, init: any) => {
+    if (String(url) === "https://api.brevo.com/v3/smtp/email") {
+      assert.equal(init.method, "POST");
+      assert.equal(init.headers["api-key"], settings.BREVO_API_KEY);
+      const msg = JSON.parse(init.body);
+      assert.deepEqual(msg.sender, {
+        name: "Stallion",
+        email: "mail@example.test",
+      });
+      assert.equal(msg.to.length, 1);
+      const dest = msg.to[0].email;
+      if (dest === "two@example.test" && firstAttempt) {
+        firstAttempt = false;
+        return Response.json({ code: "unavailable" }, { status: 503 });
+      }
+      assert.equal(mailbox.has(dest), false);
+      const token = /\/bid#([a-f0-9]{64})/.exec(msg.textContent)![1];
+      assert.equal(msg.attachment[0].name, "redevelopment-tender.pdf");
+      const attachment = Buffer.from(msg.attachment[0].content, "base64");
+      assert.ok((await PDFDocument.load(attachment)).getPageCount() >= 3);
+      if (process.env.QA_PDF_OUT)
+        await writeFile(process.env.QA_PDF_OUT, attachment);
+      mailbox.set(dest, token);
+      return Response.json({ messageId: "test-message" }, { status: 201 });
+    }
     assert.equal(String(url), "https://api.openai.com/v1/responses");
     const req = JSON.parse(init.body),
       name = req.text.format.name;
@@ -99,11 +123,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
             source: "1",
             fields: [
               { key: "name", value: pdf ? "Builder Two" : "Builder One" },
-              {
-                key: "email",
-                value: pdf ? "two@example.test" : "one@example.test",
-              },
-              { key: "city", value: "Mumbai" },
+              ...(pdf ? [{ key: "city", value: "Mumbai" }] : []),
             ],
           },
         ],
@@ -180,6 +200,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
   );
   const listing = (await client.get(vault).expect(200)).body;
   assert.equal(listing.rows.length, 2);
+  assert.ok(listing.rows.every((r: any) => r.email === null));
   const exported = await client
     .get(vault + "/export")
     .buffer(true)
@@ -232,25 +253,20 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     .send({ revision: tender.revision })
     .expect(409);
   assert.equal(tender.selected, 1);
-  const mailbox = new Map<string, string>();
-  let failure = true;
-  t.mock.method(SESv2Client.prototype, "send", async (cmd: any) => {
-    const m = cmd.input;
-    const dest = m.Destination.ToAddresses[0];
-    if (dest === "two@example.test" && failure) {
-      failure = false;
-      throw Error("simulated transient delivery failure");
-    }
-    assert.equal(mailbox.has(dest), false);
-    const text = m.Content.Simple.Body.Text.Data;
-    const token = /\/bid#([a-f0-9]{64})/.exec(text)![1];
-    const content = Buffer.from(m.Content.Simple.Attachments[0].RawContent);
-    assert.ok((await PDFDocument.load(content)).getPageCount() >= 3);
-    if (process.env.QA_PDF_OUT)
-      await writeFile(process.env.QA_PDF_OUT, content);
-    mailbox.set(dest, token);
-    return {};
-  });
+  const refused = await client
+    .post(base + "/float")
+    .send({ developerIds: developers })
+    .expect(400);
+  assert.match(refused.body.error, /invitation email/);
+  assert.equal((await client.get(base)).body.invitations.length, 0);
+  for (const row of listing.rows) {
+    const email =
+      row.name === "Builder Two" ? "two@example.test" : "one@example.test";
+    await client
+      .put(vault + "/" + row.id)
+      .send({ ...row.profile, name: row.name, email })
+      .expect(200);
+  }
   const floats = () =>
     client.post(base + "/float").send({ developerIds: developers });
   assert.equal(
@@ -259,9 +275,19 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     ).length,
     1,
   );
+  const retry = listing.rows.find((r: any) => r.name === "Builder Two");
+  await client
+    .put(vault + "/" + retry.id)
+    .send({
+      ...retry.profile,
+      name: retry.name,
+      email: "corrected@example.test",
+    })
+    .expect(200);
   await floats().expect(200);
   await floats().expect(200);
   assert.equal(mailbox.size, 2);
+  assert.ok(mailbox.has("corrected@example.test"));
   const bid = paths + "/bid";
   const ids: string[] = [];
   for (const [address, token] of mailbox) {
