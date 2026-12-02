@@ -5,6 +5,7 @@ import { authLimit } from "../middleware/rate-limit.middleware.js";
 import * as auth from "../controllers/atelier-auth.controller.js";
 import * as societies from "../controllers/atelier-society.controller.js";
 import * as reports from "../controllers/atelier-feasibility.controller.js";
+import procurementRoutes, { publicBids } from "./procurement.routes.js";
 import registerRoutes from "./society-register.routes.js";
 import permissionRoutes from "./society-permissions.routes.js";
 import {
@@ -20,7 +21,9 @@ router.post("/auth/login", authLimit, auth.login);
 router.post("/auth/forgot-password", authLimit, beginReset);
 router.post("/auth/reset-password", authLimit, finishReset);
 router.post("/auth/logout", auth.logout);
+router.use("/bid", publicBids);
 router.use(auth.authenticate);
+router.use(procurementRoutes);
 router.use(registerRoutes);
 router.get("/auth/me", (_req, res) => res.json(res.locals.atelier));
 router.get("/societies", societies.list);

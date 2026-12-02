@@ -52,6 +52,14 @@ export async function requestReportJson<T extends z.ZodType>(options: {
       }),
     });
     if (!response.ok) {
+      if (response.status === 401) {
+        const body = await response.json().catch(() => null);
+        if (body?.error?.code === "expired_secret_key")
+          throw new HttpError(
+            503,
+            "OpenAI reports that the backend API key has expired. Update OPENAI_API_KEY and restart the backend.",
+          );
+      }
       if ([401, 403, 404].includes(response.status))
         throw new HttpError(
           503,

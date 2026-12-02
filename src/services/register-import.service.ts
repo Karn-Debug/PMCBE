@@ -23,7 +23,7 @@ const numericFields = new Set([
   "residentialPremises",
   "commercialPremises",
 ]);
-async function inputFor(file: Express.Multer.File) {
+export async function inputFor(file: Express.Multer.File) {
   if (/\.pdf$/i.test(file.originalname)) {
     let pages: number;
     try {

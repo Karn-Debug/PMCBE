@@ -96,7 +96,16 @@ fs.writeFileSync(
         prior.ATELIER_LOCAL_RESET_OTP ||
         String(randomInt(100000, 1000000))),
     "APP_URL=http://localhost:3000",
-    "OPENAI_API_KEY=" + (prior.OPENAI_API_KEY || ""),
+    ...[
+      "OPENAI_API_KEY",
+      "AWS_REGION",
+      "AWS_ACCESS_KEY_ID",
+      "AWS_SECRET_ACCESS_KEY",
+      "SES_FROM_EMAIL",
+      "TENDER_PORTAL_ORIGIN",
+    ]
+      .filter((key) => prior[key])
+      .map((key) => key + "=" + prior[key]),
     "OPENAI_PDF_MODEL=" + (prior.OPENAI_PDF_MODEL || "gpt-4.1"),
   ].join("\n") + "\n",
   { mode: 0o600 },

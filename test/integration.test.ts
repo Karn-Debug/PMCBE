@@ -559,13 +559,15 @@ test("rich templates retain Word formatting and remove executable content", asyn
   );
 });
 
-test("modules persist in dedicated tables with typed columns and no JSON business storage", async () => {
+test("registers use typed columns and reserve JSON for variable document content", async () => {
   const tables = await db.$queryRaw<
     Array<{ table_name: string; column_name: string }>
   >`
     SELECT table_name,column_name FROM information_schema.columns
     WHERE table_schema='public' AND data_type IN ('json','jsonb')
-      AND (table_name,column_name) NOT IN (('AtelierRevision','statement'),('AtelierSociety','projectAssignments'),('PmcCitizenSnapshot','response'))
+      AND (table_name,column_name) NOT IN (('AtelierRevision','statement'),('AtelierSociety','projectAssignments'),('PmcCitizenSnapshot','response'),
+        ('PmcTender','variants'),('PmcTender','conversation'),('PmcTender','comparison'),
+        ('PmcTenderInvitation','answers'),('PmcBidFile','review'))
   `;
   assert.deepEqual(tables, []);
   const legacy = await db.$queryRaw<

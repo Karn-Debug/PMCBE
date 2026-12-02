@@ -1,0 +1,1 @@
+ALTER TABLE "PmcBidFile" ADD COLUMN "review" JSONB;

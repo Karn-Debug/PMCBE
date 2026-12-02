@@ -1,0 +1,375 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import request from "supertest";
+import bcrypt from "bcryptjs";
+import ExcelJS from "exceljs";
+import { PDFDocument } from "pdf-lib";
+import { SESv2Client } from "@aws-sdk/client-sesv2";
+import { db } from "../src/config/database.js";
+import { app } from "../src/app.js";
+import { societyRef } from "../src/services/atelier-society.service.js";
+
+test("developer import to signed award, with isolated workspaces and idempotent delivery", async (t) => {
+  if (
+    !["localhost", "127.0.0.1"].includes(
+      new URL(process.env.DATABASE_URL!).hostname,
+    )
+  )
+    return t.skip("Requires local database");
+  const id = randomUUID(),
+    foreign = randomUUID(),
+    password = randomUUID();
+  const paths = "/api/pmc",
+    vault = paths + "/developers",
+    tenders = paths + "/tenders";
+  const ses = {
+    AWS_ACCESS_KEY_ID: "test-id",
+    AWS_SECRET_ACCESS_KEY: "test-secret",
+    AWS_REGION: "ap-south-1",
+    SES_FROM_EMAIL: "mail@example.test",
+    TENDER_PORTAL_ORIGIN: "https://example.test",
+    OPENAI_API_KEY: "test-only",
+  };
+  for (const [key, value] of Object.entries(ses)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  await db.atelierWorkspace.createMany({ data: [{ id }, { id: foreign }] });
+  t.after(async () => {
+    await db.atelierSociety.deleteMany({
+      where: { workspaceId: { in: [id, foreign] } },
+    });
+    await db.atelierUser.deleteMany({
+      where: { workspaceId: { in: [id, foreign] } },
+    });
+    await db.atelierWorkspace.deleteMany({
+      where: { id: { in: [id, foreign] } },
+    });
+    await db.$disconnect();
+  });
+  const email = id + "@example.test";
+  await db.atelierUser.create({
+    data: {
+      workspaceId: id,
+      name: "PMC manager",
+      email,
+      passwordHash: await bcrypt.hash(password, 4),
+    },
+  });
+  const s = await db.atelierSociety.create({
+      data: { workspaceId: id, societyName: "QA Housing Society" },
+    }),
+    s2 = await db.atelierSociety.create({
+      data: { workspaceId: foreign, societyName: "Other project" },
+    });
+  const client = request.agent(app),
+    guest = request(app);
+  await client
+    .post(paths + "/auth/login")
+    .send({ email, password })
+    .expect(200);
+  let documentReads = 0;
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: any, init: any) => {
+    assert.equal(String(url), "https://api.openai.com/v1/responses");
+    const req = JSON.parse(init.body),
+      name = req.text.format.name;
+    calls.push(name);
+    const parts = req.input[0].content;
+    const field = {
+      section: "Technical bid",
+      label: "Milestone evidence",
+      guidance: "Describe delivery milestones.",
+      required: false,
+      kind: "text",
+    };
+    let out: any;
+    if (name === "developer_register") {
+      const pdf = parts[0].type === "input_file";
+      out = {
+        complete: true,
+        rows: [
+          {
+            source: "1",
+            fields: [
+              { key: "name", value: pdf ? "Builder Two" : "Builder One" },
+              {
+                key: "email",
+                value: pdf ? "two@example.test" : "one@example.test",
+              },
+              { key: "city", value: "Mumbai" },
+            ],
+          },
+        ],
+      };
+    } else if (name === "tender_designs") {
+      const payload = JSON.parse(parts[0].text);
+      assert.equal(payload.reference.pages.length, 6);
+      out = {
+        designs: (payload.previous
+          ? ["Revised delivery tender"]
+          : ["Member value", "Delivery assurance", "Financial assurance"]
+        ).map((title) => ({
+          title,
+          summary: "Redevelopment bid evaluation",
+          additions: [field],
+        })),
+      };
+    } else if (name === "tender_evidence") {
+      documentReads++;
+      assert.equal(parts[1].type, "input_file");
+      out = {
+        observations: ["Page 1 contains supporting evidence."],
+        uncertainties: [],
+      };
+    } else {
+      assert.equal(name, "tender_comparison");
+      const { bids } = JSON.parse(parts[0].text);
+      assert.ok(
+        bids.every((b: any) =>
+          b.files.every((f: any) => f.review.observations.length),
+        ),
+      );
+      out = {
+        summary: "Two comparable bids.",
+        bids: bids.map((b: any) => ({
+          invitationId: b.invitationId,
+          strengths: ["Stated rent"],
+          risks: ["Timing"],
+          clarifications: ["Confirm escalation"],
+        })),
+        recommendedId: bids[0].invitationId,
+        rationale: "Review evidence before award.",
+      };
+    }
+    return Response.json({
+      status: "completed",
+      output: [
+        {
+          type: "message",
+          content: [{ type: "output_text", text: JSON.stringify(out) }],
+        },
+      ],
+    });
+  });
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet("Builders").addRow(["Builder One", "one@example.test"]);
+  const xlsx = Buffer.from(await workbook.xlsx.writeBuffer());
+  const source = await PDFDocument.create();
+  source.addPage().drawText("Supporting evidence");
+  const pdf = Buffer.from(await source.save());
+  const importFile = (bytes: Buffer, name: string) =>
+    client.post(vault + "/import").attach("file", bytes, name);
+  assert.equal(
+    (await importFile(xlsx, "builders.xlsx").expect(200)).body.created,
+    1,
+  );
+  assert.equal(
+    (await importFile(xlsx, "builders.xlsx").expect(200)).body.alreadyImported,
+    true,
+  );
+  assert.equal(
+    (await importFile(pdf, "builders.pdf").expect(200)).body.created,
+    1,
+  );
+  const listing = (await client.get(vault).expect(200)).body;
+  assert.equal(listing.rows.length, 2);
+  const exported = await client
+    .get(vault + "/export")
+    .buffer(true)
+    .parse((res, cb) => {
+      const a: Buffer[] = [];
+      res.on("data", (d) => a.push(d));
+      res.on("end", () => cb(null, Buffer.concat(a)));
+    })
+    .expect(200);
+  const copy = new ExcelJS.Workbook();
+  await copy.xlsx.load(exported.body);
+  assert.equal(copy.worksheets[0].rowCount, 3);
+  const developers = listing.rows.map((r: any) => r.id);
+  await client
+    .post(tenders)
+    .send({ societyId: societyRef(s2.number) })
+    .expect(404);
+  const create = () =>
+    client.post(tenders).send({ societyId: societyRef(s.number) });
+  const both = await Promise.all([create(), create()]);
+  const tid = both[0].body.id;
+  assert.equal(both[1].body.id, tid);
+  const base = tenders + "/" + tid;
+  let tender = (
+    await client
+      .post(base + "/generate")
+      .send({ revision: 0 })
+      .expect(200)
+  ).body;
+  assert.equal(tender.variants.length, 3);
+  tender = (
+    await client
+      .post(base + "/generate")
+      .send({
+        revision: tender.revision,
+        index: 1,
+        instruction: "Add milestone evidence",
+      })
+      .expect(200)
+  ).body;
+  const deadline = new Date(Date.now() + 86400000).toISOString();
+  tender = (
+    await client
+      .post(base + "/approve")
+      .send({ revision: tender.revision, index: 1, closesAt: deadline })
+      .expect(200)
+  ).body;
+  await client
+    .post(base + "/generate")
+    .send({ revision: tender.revision })
+    .expect(409);
+  assert.equal(tender.selected, 1);
+  const mailbox = new Map<string, string>();
+  let failure = true;
+  t.mock.method(SESv2Client.prototype, "send", async (cmd: any) => {
+    const m = cmd.input;
+    const dest = m.Destination.ToAddresses[0];
+    if (dest === "two@example.test" && failure) {
+      failure = false;
+      throw Error("simulated transient delivery failure");
+    }
+    assert.equal(mailbox.has(dest), false);
+    const text = m.Content.Simple.Body.Text.Data;
+    const token = /\/bid#([a-f0-9]{64})/.exec(text)![1];
+    const content = Buffer.from(m.Content.Simple.Attachments[0].RawContent);
+    assert.ok((await PDFDocument.load(content)).getPageCount() >= 3);
+    if (process.env.QA_PDF_OUT)
+      await writeFile(process.env.QA_PDF_OUT, content);
+    mailbox.set(dest, token);
+    return {};
+  });
+  const floats = () =>
+    client.post(base + "/float").send({ developerIds: developers });
+  assert.equal(
+    (await floats().expect(200)).body.invitations.filter(
+      (i: any) => i.delivery === "FAILED",
+    ).length,
+    1,
+  );
+  await floats().expect(200);
+  await floats().expect(200);
+  assert.equal(mailbox.size, 2);
+  const bid = paths + "/bid";
+  const ids: string[] = [];
+  for (const [address, token] of mailbox) {
+    await guest
+      .post(bid + "/access")
+      .send({ email: "outsider@example.test", token })
+      .expect(403);
+    const session = await guest
+      .post(bid + "/access")
+      .send({ email: address, token })
+      .expect(200);
+    const header = "Bearer " + session.body.access;
+    const d = (await guest.get(bid).set("Authorization", header).expect(200))
+      .body;
+    assert.equal(d.email, address);
+    assert.equal(d.form.title, "Revised delivery tender");
+    assert.equal(d.invitations, undefined);
+    const answers: Record<string, string> = {};
+    for (const f of d.form.fields) {
+      if (f.kind === "document")
+        await guest
+          .post(bid + "/evidence/" + f.id)
+          .set("Authorization", header)
+          .attach("file", pdf, f.id + ".pdf")
+          .expect(200);
+      else
+        answers[f.id] = f.kind === "number" ? "25" : "Response to " + f.label;
+    }
+    await guest
+      .put(bid + "/draft")
+      .set("Authorization", header)
+      .send({ answers })
+      .expect(200);
+    const draft = (await client.get(base).expect(200)).body.invitations.find(
+      (i: any) => i.email === address,
+    );
+    assert.deepEqual(draft.answers, {});
+    assert.equal(draft.files.length, 0);
+    await guest
+      .post(bid + "/sign")
+      .set("Authorization", header)
+      .send({ answers })
+      .expect(400);
+    const signed = (
+      await guest
+        .post(bid + "/sign")
+        .set("Authorization", header)
+        .send({
+          answers,
+          consent: true,
+          signer: "QA Signer",
+          designation: "Director",
+        })
+        .expect(200)
+    ).body;
+    assert.ok(signed.signedAt);
+    await guest
+      .put(bid + "/draft")
+      .set("Authorization", header)
+      .send({ answers })
+      .expect(409);
+    if (ids.length)
+      await guest
+        .get(bid + "/files/" + ids[0])
+        .set("Authorization", header)
+        .expect(404);
+    ids.push(signed.files[0].id);
+    await client.get(base + "/files/" + signed.files[0].id).expect(200);
+  }
+  let progress;
+  do {
+    progress = (
+      await client
+        .post(base + "/prepare-comparison")
+        .send({})
+        .expect(200)
+    ).body;
+  } while (progress.remaining);
+  const reads = documentReads;
+  assert.ok(reads >= 8);
+  await client
+    .post(base + "/prepare-comparison")
+    .send({})
+    .expect(200);
+  assert.equal(documentReads, reads);
+  tender = (
+    await client
+      .post(base + "/compare")
+      .send({})
+      .expect(200)
+  ).body;
+  assert.equal(tender.comparison.bids.length, 2);
+  const winner = tender.invitations[1].id;
+  const awarded = (
+    await client
+      .post(base + "/award")
+      .send({ revision: tender.revision, invitationId: winner })
+      .expect(200)
+  ).body;
+  assert.equal(awarded.winnerId, winner);
+  assert.equal(awarded.stage, "AWARDED");
+  await client
+    .post(base + "/award")
+    .send({
+      revision: awarded.revision,
+      invitationId: tender.invitations[0].id,
+    })
+    .expect(409);
+  await floats().expect(409);
+  assert.equal(calls.filter((n) => n === "developer_register").length, 2);
+});

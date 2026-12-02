@@ -1018,6 +1018,7 @@ enum AtelierReview {
   SUPERSEDED
 }
 model AtelierWorkspace {
+  developers PmcDeveloper[]
   permissionMasters PmcPermissionMaster[]
   id String @id
   registerImports PmcRegisterImport[]
@@ -1061,6 +1062,7 @@ model AtelierSession {
   @@index([expiresAt])
 }
 model AtelierSociety {
+  procurement PmcTender?
   permissionEntries PmcPermissionEntry[]
   citizenSnapshot PmcCitizenSnapshot?
   permissionExpiryDays Int @default(30)
@@ -1329,4 +1331,101 @@ model PmcCitizenSnapshot {
   fetchedAt DateTime
   requestedAt DateTime
   fetchedBy String
+}
+
+enum PmcTenderStage {
+  DRAFT
+  APPROVED
+  FLOATED
+  AWARDED
+}
+enum PmcDelivery {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+model PmcDeveloper {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  name String
+  email String
+  gstin String?
+  tradingName String?
+  constitution String?
+  incorporation String?
+  cin String?
+  pan String?
+  registeredAddress String?
+  city String?
+  state String?
+  postcode String?
+  website String?
+  contact String?
+  phone String?
+  signatory String?
+  designation String?
+  promoters String?
+  group String?
+  rera String?
+  experience String?
+  portfolio String?
+  bankers String?
+  turnover String?
+  disputes String?
+  notes String?
+  invitations PmcTenderInvitation[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([workspaceId,email])
+  @@unique([workspaceId,gstin])
+}
+model PmcTender {
+  id String @id @default(cuid())
+  societyNumber Int @unique
+  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  stage PmcTenderStage @default(DRAFT)
+  revision Int @default(0)
+  variants Json @default("[]")
+  conversation Json @default("[]")
+  selected Int?
+  closesAt DateTime?
+  comparison Json?
+  winnerId String? @unique
+  winner PmcTenderInvitation? @relation("Award",fields:[winnerId],references:[id],onDelete:SetNull)
+  invitations PmcTenderInvitation[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model PmcTenderInvitation {
+  id String @id @default(cuid())
+  tenderId String
+  tender PmcTender @relation(fields:[tenderId],references:[id],onDelete:Cascade)
+  award PmcTender? @relation("Award")
+  developerId String
+  developer PmcDeveloper @relation(fields:[developerId],references:[id],onDelete:Restrict)
+  name String
+  email String
+  delivery PmcDelivery @default(PENDING)
+  tokenHash String? @unique
+  leaseUntil DateTime?
+  sentAt DateTime?
+  answers Json @default("{}")
+  signer String?
+  designation String?
+  signedAt DateTime?
+  files PmcBidFile[]
+  @@unique([tenderId,developerId])
+}
+model PmcBidFile {
+  review Json?
+  id String @id @default(cuid())
+  invitationId String
+  invitation PmcTenderInvitation @relation(fields:[invitationId],references:[id],onDelete:Cascade)
+  name String
+  field String
+  bytes Bytes
+  createdAt DateTime @default(now())
+  @@index([invitationId])
 }
