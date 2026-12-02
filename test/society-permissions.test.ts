@@ -103,6 +103,19 @@ test("a society links a citizen-search match and reads its saved proposal within
     .body;
   assert.equal(masters.length, 303);
   assert.equal(masters.filter((r: any) => r.active).length, 302);
+  const globalMaster = masters.find((r: any) => r.ref);
+  await client
+    .put("/api/pmc/permission-masters/" + globalMaster.id)
+    .send({ name: "Edited global" })
+    .expect(403);
+  assert.equal(
+    (
+      await db.pmcPermissionMaster.findUniqueOrThrow({
+        where: { id: globalMaster.id },
+      })
+    ).name,
+    globalMaster.name,
+  );
   const madeMaster = (
     await client
       .post("/api/pmc/permission-masters")

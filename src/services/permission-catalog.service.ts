@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HttpError } from "../utils/http-error.js";
 import { db } from "../config/database.js";
 import catalogue from "../data/global-permissions.json" with { type: "json" };
 
@@ -56,10 +57,16 @@ export async function saveMaster(
     schemes: [...new Set(data.schemes)],
     nameKey: nameKey(data.name),
   };
-  return id
-    ? db.pmcPermissionMaster.update({
-        where: { id, workspaceId },
-        data: values,
-      })
-    : db.pmcPermissionMaster.create({ data: { ...values, workspaceId } });
+  if (!id)
+    return db.pmcPermissionMaster.create({ data: { ...values, workspaceId } });
+  const master = await db.pmcPermissionMaster.findUniqueOrThrow({
+    where: { id, workspaceId },
+    select: { ref: true },
+  });
+  if (master.ref !== null)
+    throw new HttpError(403, "Global permission definitions are read-only.");
+  return db.pmcPermissionMaster.update({
+    where: { id, workspaceId, ref: null },
+    data: values,
+  });
 }
