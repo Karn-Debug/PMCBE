@@ -21,7 +21,11 @@ import {
 } from "./tender-delivery.service.js";
 export const hash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
-const brief = { number: true, societyName: true };
+import {
+  tenderSociety as brief,
+  issuedForm,
+  tenderDetails,
+} from "./issued-tender.service.js";
 const fileMeta = { id: true, name: true, field: true, createdAt: true };
 const tenderQuery = {
   society: { select: brief },
@@ -59,7 +63,12 @@ export async function getTender(workspaceId: string, id: string) {
   const t = await owned(workspaceId, id);
   return {
     ...t,
-    variants: z.array(formSchema).parse(t.variants),
+    variants: z
+      .array(formSchema)
+      .parse(t.variants)
+      .map((v, i) =>
+        t.selected === i ? issuedForm(tenderDetails(t.society), v) : v,
+      ),
     societyId: societyRef(t.societyNumber),
     invitations: t.invitations.map((i) =>
       i.signedAt ? i : { ...i, answers: {}, files: [] },
@@ -182,7 +191,7 @@ export async function approvedPdf(workspaceId: string, id: string) {
   const t = await owned(workspaceId, id);
   if (!t.closesAt || t.selected === null)
     throw new HttpError(409, "Approve a form first.");
-  return tenderPdf(t.society.societyName, approvedForm(t), t.closesAt);
+  return tenderPdf(tenderDetails(t.society), approvedForm(t), t.closesAt);
 }
 export async function lockTender(tx: Prisma.TransactionClient, id: string) {
   await tx.$queryRaw`SELECT id FROM "PmcTender" WHERE id=${id} FOR UPDATE`;
@@ -235,11 +244,8 @@ export async function floatTender(
     await tx.pmcTender.update({ where: { id }, data: { stage: "FLOATED" } });
     return tender;
   });
-  const pdf = await tenderPdf(
-    t.society.societyName,
-    approvedForm(t),
-    t.closesAt!,
-  );
+  const details = tenderDetails(t.society);
+  const pdf = await tenderPdf(details, approvedForm(t), t.closesAt!);
   const recipients = await db.pmcTenderInvitation.findMany({
     where: { tenderId: id, developerId: { in: developerIds } },
   });
@@ -270,7 +276,8 @@ export async function floatTender(
     try {
       await tenderMail.send(
         recipient.email,
-        t.society.societyName,
+        recipient.name,
+        details,
         token,
         pdf,
         t.closesAt!,
@@ -311,7 +318,10 @@ export async function compare(workspaceId: string, id: string) {
     files: reviewed.filter((f) => f.invitationId === i.id),
   }));
   const form = approvedForm(t);
-  const comparison = await compareForms(form, bids);
+  const comparison = await compareForms(
+    issuedForm(tenderDetails(t.society), form),
+    bids,
+  );
   const recommended = signed.find((i) => i.id === comparison.recommendedId);
   if (recommended) {
     // An incomplete bid can be submitted, but AI needs substantive evidence in both sections to recommend it.

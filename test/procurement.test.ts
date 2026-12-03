@@ -61,7 +61,13 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     },
   });
   const s = await db.atelierSociety.create({
-      data: { workspaceId: id, societyName: "QA Housing Society" },
+      data: {
+        workspaceId: id,
+        societyName: "QA Housing Society",
+        locality: "Mahim",
+        ctsNumber: "762",
+        internalRemarks: "Private PMC note",
+      },
     }),
     s2 = await db.atelierSociety.create({
       data: { workspaceId: foreign, societyName: "Other project" },
@@ -92,10 +98,16 @@ test("developer import to signed award, with isolated workspaces and idempotent 
         return Response.json({ code: "unavailable" }, { status: 503 });
       }
       assert.equal(mailbox.has(dest), false);
-      const token = /\/bid#([a-f0-9]{64})/.exec(msg.textContent)![1];
+      const token = /\/bid#([a-f0-9]{64})/.exec(msg.htmlContent)![1];
+      assert.match(msg.htmlContent, /Open tender<\/a>/);
+      assert.ok(!msg.htmlContent.replace(/<[^>]*>/g, "").includes(token));
+      assert.match(msg.htmlContent, /QA Housing Society/);
+      assert.doesNotMatch(msg.htmlContent, /Option 2|Private PMC note/);
       assert.equal(msg.attachment[0].name, "redevelopment-tender.pdf");
       const attachment = Buffer.from(msg.attachment[0].content, "base64");
-      assert.ok((await PDFDocument.load(attachment)).getPageCount() >= 3);
+      const document = await PDFDocument.load(attachment);
+      assert.ok(document.getPageCount() >= 3);
+      assert.match(document.getTitle()!, /QA Housing Society/);
       if (process.env.QA_PDF_OUT)
         await writeFile(process.env.QA_PDF_OUT, attachment);
       mailbox.set(dest, token);
@@ -191,7 +203,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
       assert.equal(payload.reference.pages.length, 6);
       out = {
         designs: (payload.previous
-          ? ["Revised delivery tender"]
+          ? ["Option 2: Revised delivery tender"]
           : ["Member value", "Delivery assurance", "Financial assurance"]
         ).map((title) => ({
           title,
@@ -311,6 +323,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     .send({ revision: tender.revision })
     .expect(409);
   assert.equal(tender.selected, 1);
+  assert.equal(tender.variants[1].title, "QA Housing Society");
   const refused = await client
     .post(base + "/float")
     .send({ developerIds: developers })
@@ -371,7 +384,13 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     const d = (await guest.get(bid).set("Authorization", header).expect(200))
       .body;
     assert.equal(d.email, address);
-    assert.equal(d.form.title, "Revised delivery tender");
+    assert.equal(d.form.title, "QA Housing Society");
+    assert.equal(d.societyDetails.location, "Mahim, Mumbai");
+    assert.match(d.form.summary, /CTS 762/);
+    assert.doesNotMatch(
+      JSON.stringify(d),
+      /Option 2|Revised delivery|Private PMC note|Redevelopment bid evaluation/,
+    );
     assert.equal(d.invitations, undefined);
     const answers: Record<string, string> = {};
     assert.ok(d.form.fields.every((f: any) => !f.required));

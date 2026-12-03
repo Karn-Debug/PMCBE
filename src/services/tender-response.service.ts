@@ -6,8 +6,13 @@ import { Prisma } from "../generated/prisma/client.js";
 import { HttpError } from "../utils/http-error.js";
 import { approvedForm, hash, lockTender } from "./procurement.service.js";
 
+import {
+  tenderSociety,
+  tenderDetails,
+  issuedForm,
+} from "./issued-tender.service.js";
 const include = {
-  tender: { include: { society: { select: { societyName: true } } } },
+  tender: { include: { society: { select: tenderSociety } } },
   files: { select: { id: true, field: true, name: true } },
 };
 const invalid = () =>
@@ -66,12 +71,14 @@ export async function responseView(identity: Identity) {
     where: { id: identity.id },
     include,
   });
+  const societyDetails = tenderDetails(row.tender.society);
   return {
-    society: row.tender.society.societyName,
+    society: societyDetails.name,
+    societyDetails,
     developer: row.name,
     email: row.email,
     closesAt: row.tender.closesAt,
-    form: approvedForm(row.tender),
+    form: issuedForm(societyDetails, approvedForm(row.tender)),
     answers: row.answers,
     files: row.files,
     signedAt: row.signedAt,

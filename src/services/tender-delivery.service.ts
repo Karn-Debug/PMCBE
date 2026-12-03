@@ -2,13 +2,25 @@ import PDFDocument from "pdfkit";
 import { createRequire } from "node:module";
 import { HttpError } from "../utils/http-error.js";
 import type { TenderForm } from "./procurement-form.service.js";
+import {
+  submissionDeadline,
+  type TenderDetails,
+} from "./issued-tender.service.js";
+import { invitationHtml } from "./tender-invitation.service.js";
 const require = createRequire(import.meta.url);
-export function tenderPdf(society: string, form: TenderForm, closesAt: Date) {
+export function tenderPdf(
+  society: TenderDetails,
+  form: TenderForm,
+  closesAt: Date,
+) {
   const doc = new PDFDocument({
     size: "A4",
     margins: { top: 46, left: 48, right: 48, bottom: 50 },
     bufferPages: true,
-    info: { Title: form.title, Author: "Stallion PMC" },
+    info: {
+      Title: "Redevelopment tender · " + society.name,
+      Author: "Stallion PMC",
+    },
   });
   const chunks: Buffer[] = [];
   const result = new Promise<Buffer>((resolve, reject) => {
@@ -48,15 +60,11 @@ export function tenderPdf(society: string, form: TenderForm, closesAt: Date) {
     doc.moveDown(0.45);
   }
   paragraph("STALLION  /  PMC", 12, true, "#245e91");
-  paragraph(form.title, 22, true);
-  paragraph(society, 15, true);
-  paragraph(
-    "Bid submission closes " +
-      closesAt.toISOString().replace("T", " ").slice(0, 16) +
-      " UTC",
-    10,
-  );
-  paragraph(form.summary, 11);
+  paragraph("Redevelopment tender · " + society.reference, 12, true);
+  paragraph(society.name, 22, true);
+  if (society.location) paragraph(society.location, 11);
+  if (society.property) paragraph(society.property, 10);
+  paragraph("Submission deadline · " + submissionDeadline(closesAt), 11, true);
   paragraph("Submission and evaluation", 15, true);
   for (const term of form.terms) paragraph(term);
   for (const section of ["Technical bid", "Financial bid"]) {
@@ -123,7 +131,8 @@ export function mailSettings() {
 export const tenderMail = {
   async send(
     email: string,
-    society: string,
+    developer: string,
+    society: TenderDetails,
     token: string,
     attachment: Buffer,
     closesAt: Date,
@@ -131,7 +140,6 @@ export const tenderMail = {
     const config = mailSettings();
     const link = new URL("/bid", config.origin);
     link.hash = token;
-    const deadline = closesAt.toISOString();
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       redirect: "error",
@@ -144,14 +152,8 @@ export const tenderMail = {
       body: JSON.stringify({
         sender: config.sender,
         to: [{ email }],
-        subject: "Redevelopment tender · " + society,
-        textContent: [
-          "You are invited to submit a redevelopment bid for " + society + ".",
-          "The approved tender is attached. Open the private link and enter this email address to complete and sign both bid sections.",
-          link.href,
-          "Submission deadline: " + deadline,
-          "Please keep this invitation private.",
-        ].join("\n\n"),
+        subject: "Invitation to bid · " + society.name.replace(/[\r\n]+/g, " "),
+        htmlContent: invitationHtml(society, developer, email, closesAt, link),
         attachment: [
           {
             name: "redevelopment-tender.pdf",
