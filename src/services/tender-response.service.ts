@@ -105,7 +105,7 @@ export async function saveResponse(
 ) {
   const data = z
     .object({
-      answers: z.record(z.string(), z.string().trim().max(8000)),
+      answers: z.record(z.string(), z.string().trim().max(8000)).default({}),
       signer: z.string().trim().max(160).optional(),
       designation: z.string().trim().max(160).optional(),
       consent: z.boolean().optional(),
@@ -128,13 +128,6 @@ export async function saveResponse(
         );
       for (const f of form.fields) {
         const value = data.answers[f.id];
-        if (
-          f.required &&
-          (f.kind === "document"
-            ? !row.files.some((d) => d.field === f.id)
-            : !value)
-        )
-          throw new HttpError(400, "Complete " + f.label + ".");
         if (f.kind === "number" && value && !Number.isFinite(Number(value)))
           throw new HttpError(400, "Enter a number for " + f.label + ".");
       }

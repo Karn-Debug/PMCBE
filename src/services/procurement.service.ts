@@ -37,6 +37,8 @@ const tenderQuery = {
       signer: true,
       designation: true,
       answers: true,
+      assessment: true,
+      research: true,
       files: { select: fileMeta },
     },
     orderBy: { name: "asc" as const },
@@ -57,6 +59,7 @@ export async function getTender(workspaceId: string, id: string) {
   const t = await owned(workspaceId, id);
   return {
     ...t,
+    variants: z.array(formSchema).parse(t.variants),
     societyId: societyRef(t.societyNumber),
     invitations: t.invitations.map((i) =>
       i.signedAt ? i : { ...i, answers: {}, files: [] },
@@ -87,10 +90,12 @@ export async function createTender(workspaceId: string, input: unknown) {
   const { societyId } = z.object({ societyId: z.string() }).parse(input);
   const s = await findSociety(workspaceId, societyNumber(societyId));
   // The unique society foreign key enforces one tender across concurrent requests.
-  return db.pmcTender.upsert({
+  await db.pmcTender.createMany({
+    data: [{ societyNumber: s.number }],
+    skipDuplicates: true,
+  });
+  return db.pmcTender.findUniqueOrThrow({
     where: { societyNumber: s.number },
-    create: { societyNumber: s.number },
-    update: {},
     select: { id: true },
   });
 }
@@ -305,7 +310,31 @@ export async function compare(workspaceId: string, id: string) {
     answers: i.answers,
     files: reviewed.filter((f) => f.invitationId === i.id),
   }));
-  const comparison = await compareForms(approvedForm(t), bids);
+  const form = approvedForm(t);
+  const comparison = await compareForms(form, bids);
+  const recommended = signed.find((i) => i.id === comparison.recommendedId);
+  if (recommended) {
+    // An incomplete bid can be submitted, but AI needs substantive evidence in both sections to recommend it.
+    const assessment = z
+      .object({
+        rows: z.array(z.object({ id: z.string(), quality: z.string() })),
+      })
+      .safeParse(recommended.assessment);
+    const addressed = new Set(
+      assessment.data?.rows
+        .filter((r) => ["Specific", "Partial"].includes(r.quality))
+        .map((r) => r.id),
+    );
+    if (
+      !["Technical bid", "Financial bid"].every((section) =>
+        form.fields.some((f) => f.section === section && addressed.has(f.id)),
+      )
+    ) {
+      comparison.recommendedId = "";
+      comparison.rationale =
+        "A recommendation requires a scored response in both bid sections. Review the missing information before selecting a developer.";
+    }
+  }
   await changed(id, t.revision, "FLOATED", { comparison });
 }
 export async function award(workspaceId: string, id: string, input: unknown) {
@@ -371,8 +400,11 @@ export async function prepareComparison(workspaceId: string, id: string) {
       },
     },
   });
-  if (tender.stage !== "FLOATED" || tender._count.invitations < 2)
-    throw new HttpError(409, "Two signed bids are needed for comparison.");
+  if (
+    !["FLOATED", "AWARDED"].includes(tender.stage) ||
+    !tender._count.invitations
+  )
+    throw new HttpError(409, "A signed bid is needed for review.");
   const where = { invitation: { tenderId: id, signedAt: { not: null } } };
   const missing = { ...where, review: { equals: Prisma.DbNull } };
   const files = await db.pmcBidFile.findMany({

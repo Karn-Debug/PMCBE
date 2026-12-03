@@ -11,6 +11,7 @@ export async function requestReportJson<T extends z.ZodType>(options: {
   instructions: string;
   content: Input[];
   timeout: number;
+  webSources?: Set<string>;
 }): Promise<z.infer<T>> {
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key)
@@ -36,7 +37,14 @@ export async function requestReportJson<T extends z.ZodType>(options: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_PDF_MODEL?.trim() || "gpt-4.1",
+        model: options.webSources
+          ? process.env.OPENAI_SEARCH_MODEL?.trim() || "gpt-5.4-mini"
+          : process.env.OPENAI_PDF_MODEL?.trim() || "gpt-4.1",
+        ...(options.webSources && {
+          tools: [{ type: "web_search" }],
+          tool_choice: "required",
+          include: ["web_search_call.action.sources"],
+        }),
         store: false,
         max_output_tokens: 32768,
         instructions: options.instructions,
@@ -80,6 +88,35 @@ export async function requestReportJson<T extends z.ZodType>(options: {
         "The report conversion service is unavailable. Try again.",
       );
     }
+    const body = await response.json();
+    if (options.webSources) {
+      const calls = body.output?.filter(
+        (item: { type: string; status: string }) =>
+          item.type === "web_search_call" && item.status === "completed",
+      );
+      if (!calls?.length)
+        throw new HttpError(
+          502,
+          "Public company search did not complete. Try again.",
+        );
+      for (const call of calls) {
+        for (const source of call.action?.sources ?? []) {
+          if (typeof source.url === "string")
+            options.webSources.add(source.url);
+        }
+      }
+      for (const item of body.output) {
+        for (const part of item.content ?? []) {
+          for (const citation of part.annotations ?? []) {
+            if (
+              citation.type === "url_citation" &&
+              typeof citation.url === "string"
+            )
+              options.webSources.add(citation.url);
+          }
+        }
+      }
+    }
     const envelope = z
       .object({
         status: z.string(),
@@ -94,7 +131,7 @@ export async function requestReportJson<T extends z.ZodType>(options: {
           }),
         ),
       })
-      .parse(await response.json());
+      .parse(body);
     const parts = envelope.output
       .filter((o) => o.type === "message")
       .flatMap((o) => o.content ?? []);

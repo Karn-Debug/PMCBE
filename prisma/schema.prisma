@@ -1412,6 +1412,8 @@ model PmcTenderInvitation {
   leaseUntil DateTime?
   sentAt DateTime?
   answers Json @default("{}")
+  assessment Json?
+  research Json?
   signer String?
   designation String?
   signedAt DateTime?

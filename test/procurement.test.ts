@@ -114,7 +114,65 @@ test("developer import to signed award, with isolated workspaces and idempotent 
       kind: "text",
     };
     let out: any;
-    if (name === "developer_register") {
+    if (name === "bid_quality") {
+      const input = JSON.parse(parts[0].text);
+      out = {
+        company: { name: input.invitedCompany, city: "", registration: "" },
+        ratings: input.fields.map((f: any) => ({
+          id: f.id,
+          quality: "Specific",
+          supported: !!f.files.length,
+          reason: "Responds with specific evidence.",
+        })),
+      };
+    } else if (name === "company_search") {
+      assert.equal(req.tools[0].type, "web_search");
+      const identity = JSON.parse(parts[0].text);
+      assert.deepEqual(Object.keys(identity).sort(), [
+        "city",
+        "name",
+        "registration",
+      ]);
+      const url = "https://www.mca.gov.in/company/record";
+      const f = {
+        category: "Registration",
+        company: identity.name,
+        detail: "Filing",
+        registration: identity.registration,
+        city: identity.city,
+        publisher: "Registry",
+        date: "",
+        url,
+      };
+      return Response.json({
+        status: "completed",
+        output: [
+          {
+            type: "web_search_call",
+            status: "completed",
+            action: { sources: [{ url }] },
+          },
+          {
+            type: "message",
+            content: [
+              {
+                type: "output_text",
+                text: JSON.stringify({
+                  findings: [
+                    f,
+                    { ...f, url: "https://fake.example/claim" },
+                    { ...f, company: "Other entity" },
+                    { ...f, category: "Legal & regulatory" },
+                  ],
+                }),
+              },
+            ],
+          },
+        ],
+      });
+    } else if (name === "company_crosscheck") {
+      out = { checks: [] };
+    } else if (name === "developer_register") {
       const pdf = parts[0].type === "input_file";
       out = {
         complete: true,
@@ -164,7 +222,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
           risks: ["Timing"],
           clarifications: ["Confirm escalation"],
         })),
-        recommendedId: bids[0].invitationId,
+        recommendedId: bids.find((b: any) => !b.files.length).invitationId,
         rationale: "Review evidence before award.",
       };
     }
@@ -288,6 +346,16 @@ test("developer import to signed award, with isolated workspaces and idempotent 
   await floats().expect(200);
   assert.equal(mailbox.size, 2);
   assert.ok(mailbox.has("corrected@example.test"));
+  // Older stored tenders can still have mandatory flags on all fields.
+  await db.pmcTender.update({
+    where: { id: tid },
+    data: {
+      variants: tender.variants.map((v: any) => ({
+        ...v,
+        fields: v.fields.map((f: any) => ({ ...f, required: true })),
+      })),
+    },
+  });
   const bid = paths + "/bid";
   const ids: string[] = [];
   for (const [address, token] of mailbox) {
@@ -306,7 +374,8 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     assert.equal(d.form.title, "Revised delivery tender");
     assert.equal(d.invitations, undefined);
     const answers: Record<string, string> = {};
-    for (const f of d.form.fields) {
+    assert.ok(d.form.fields.every((f: any) => !f.required));
+    for (const f of ids.length ? [] : d.form.fields) {
       if (f.kind === "document")
         await guest
           .post(bid + "/evidence/" + f.id)
@@ -354,8 +423,13 @@ test("developer import to signed award, with isolated workspaces and idempotent 
         .get(bid + "/files/" + ids[0])
         .set("Authorization", header)
         .expect(404);
-    ids.push(signed.files[0].id);
-    await client.get(base + "/files/" + signed.files[0].id).expect(200);
+    if (!ids.length) {
+      ids.push(signed.files[0].id);
+      await client.get(base + "/files/" + signed.files[0].id).expect(200);
+    } else {
+      assert.equal(signed.files.length, 0);
+      assert.deepEqual(signed.answers, {});
+    }
   }
   let progress;
   do {
@@ -367,12 +441,39 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     ).body;
   } while (progress.remaining);
   const reads = documentReads;
-  assert.ok(reads >= 8);
+  assert.ok(reads >= 4);
   await client
     .post(base + "/prepare-comparison")
     .send({})
     .expect(200);
   assert.equal(documentReads, reads);
+  const signedBids = (await client.get(base)).body.invitations;
+  for (const i of signedBids) {
+    const input = { invitationId: i.id };
+    const scored = (
+      await client
+        .post(base + "/assess")
+        .send(input)
+        .expect(200)
+    ).body.invitations.find((x: any) => x.id === i.id);
+    assert.equal(scored.assessment.score, i.files.length ? 100 : 0);
+    const researched = (
+      await client
+        .post(base + "/research")
+        .send(input)
+        .expect(200)
+    ).body.invitations.find((x: any) => x.id === i.id);
+    assert.equal(researched.research.findings.length, 1);
+    assert.equal(researched.research.findings[0].category, "Registration");
+  }
+  await client
+    .post(base + "/research")
+    .send({ invitationId: "unknown" })
+    .expect(404);
+  await guest
+    .post(base + "/research")
+    .send({ invitationId: signedBids[0].id })
+    .expect(401);
   tender = (
     await client
       .post(base + "/compare")
@@ -380,6 +481,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
       .expect(200)
   ).body;
   assert.equal(tender.comparison.bids.length, 2);
+  assert.equal(tender.comparison.recommendedId, "");
   const winner = tender.invitations[1].id;
   const awarded = (
     await client
