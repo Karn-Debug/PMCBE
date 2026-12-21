@@ -1,7 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import { HttpError } from "../utils/http-error.js";
-import { authLimit } from "../middleware/rate-limit.middleware.js";
+import { loginLimit, resetLimit } from "../middleware/rate-limit.middleware.js";
 import * as auth from "../controllers/atelier-auth.controller.js";
 import * as societies from "../controllers/atelier-society.controller.js";
 import * as reports from "../controllers/atelier-feasibility.controller.js";
@@ -17,12 +17,14 @@ const reportFile = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 4 * 1024 * 1024, fields: 0, files: 1 },
 }).single("file");
-router.post("/auth/login", authLimit, auth.login);
-router.post("/auth/forgot-password", authLimit, beginReset);
-router.post("/auth/reset-password", authLimit, finishReset);
+router.post("/auth/login", loginLimit, auth.login);
+router.post("/auth/forgot-password", resetLimit, beginReset);
+router.post("/auth/reset-password", resetLimit, finishReset);
 router.post("/auth/logout", auth.logout);
 router.use("/bid", publicBids);
 router.use(auth.authenticate);
+import workspace from "./workspace.routes.js";
+router.use(workspace);
 router.use(procurementRoutes);
 router.use(registerRoutes);
 router.get("/auth/me", (_req, res) => res.json(res.locals.atelier));

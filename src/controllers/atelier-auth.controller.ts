@@ -15,6 +15,7 @@ function sessionCookie(req: Request) {
     options: { ...cookieOptions, path: legacy ? "/api/atelier" : "/api/pmc" },
   };
 }
+import { access } from "../middleware/workspace-access.js";
 const publicFields = {
   role: true,
   id: true,
@@ -57,6 +58,7 @@ export async function login(req: Request, res: Response) {
     }),
   ]);
   res.cookie(cookie, token, options).json({
+    ...(await access(user.id)),
     role: user.role,
     id: user.id,
     name: user.name,

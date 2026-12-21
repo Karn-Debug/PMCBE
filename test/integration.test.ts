@@ -568,7 +568,10 @@ test("registers use typed columns and reserve JSON for variable document content
       AND (table_name,column_name) NOT IN (('AtelierRevision','statement'),('AtelierSociety','projectAssignments'),('PmcCitizenSnapshot','response'),
         ('PmcTender','variants'),('PmcTender','conversation'),('PmcTender','comparison'),
         ('PmcTenderInvitation','answers'),('PmcTenderInvitation','assessment'),
-        ('PmcTenderInvitation','research'),('PmcBidFile','review'))
+        ('PmcTenderInvitation','research'),('PmcBidFile','review'),
+        ('AtelierSociety','committee'),('PmcEmployee','deleted'),('PmcFirm','details'),
+        ('PmcFeeRecord','record'),('PmcTeamTask','comments'),('PmcTeamTask','history'),
+        ('PmcTeamTask','files'),('PmcTeamTask','deleted'))
   `;
   assert.deepEqual(tables, []);
   const legacy = await db.$queryRaw<

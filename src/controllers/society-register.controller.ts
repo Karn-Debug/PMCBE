@@ -19,13 +19,36 @@ import {
 } from "../services/society-register.service.js";
 
 export async function portfolio(_req: Request, res: Response) {
-  res.json(await registerLists(res.locals.atelier.workspaceId));
+  res.json(
+    await registerLists(
+      res.locals.atelier.workspaceId,
+      undefined,
+      res.locals.atelier,
+    ),
+  );
 }
 const scope = (req: Request, res: Response) => ({
   id: String(req.params.recordId),
   societyNumber: Number(res.locals.societyNumber),
 });
 const version = (input: unknown) => new Date(z.iso.datetime().parse(input));
+async function ensureCurrent(
+  req: Request,
+  res: Response,
+  model: "premises" | "documents" | "meetings",
+  updatedAt: unknown,
+) {
+  if (req.method !== "PUT") return;
+  const options = { where: scope(req, res), select: { updatedAt: true } };
+  const row =
+    model === "premises"
+      ? await db.pmcPremises.findFirstOrThrow(options)
+      : model === "documents"
+        ? await db.pmcDocument.findFirstOrThrow(options)
+        : await db.pmcMeeting.findFirstOrThrow(options);
+  if (row.updatedAt.getTime() !== version(updatedAt).getTime())
+    throw new HttpError(409, "The record has changed. Refresh before editing.");
+}
 function payload(req: Request) {
   if (!req.is("multipart/form-data")) return req.body;
   try {
@@ -57,6 +80,7 @@ export async function getPremises(req: Request, res: Response) {
 }
 export async function savePremises(req: Request, res: Response) {
   const { updatedAt, ...body } = req.body ?? {};
+  await ensureCurrent(req, res, "premises", updatedAt);
   const row = premisesFields.parse(body),
     data = premisesData(row),
     members = memberData(row.members);
@@ -139,6 +163,7 @@ function attachment(file: Express.Multer.File, extensions: RegExp) {
 }
 export async function saveDocument(req: Request, res: Response) {
   const { updatedAt, ...body } = payload(req) ?? {};
+  await ensureCurrent(req, res, "documents", updatedAt);
   const row = documentFields.parse(body);
   const upload =
     req.file && attachment(req.file, /\.(pdf|docx|xlsx|jpe?g|png)$/i);
@@ -205,6 +230,7 @@ export async function getMeeting(req: Request, res: Response) {
 }
 export async function saveMeeting(req: Request, res: Response) {
   const { updatedAt, ...body } = payload(req) ?? {};
+  await ensureCurrent(req, res, "meetings", updatedAt);
   const { date, decisions, removeAttachments, ...row } =
     meetingFields.parse(body);
   const files = (Array.isArray(req.files) ? req.files : []).map((f) =>
@@ -248,7 +274,18 @@ export async function meetingFile(req: Request, res: Response) {
     .send(Buffer.from(f.bytes));
 }
 export async function removePremises(req: Request, res: Response) {
-  await db.pmcPremises.delete({ where: scope(req, res), select: { id: true } });
+  await db.$transaction(async (tx) => {
+    await tx.pmcPremises.delete({
+      where: scope(req, res),
+      select: { id: true },
+    });
+    await tx.pmcRegisterImport.deleteMany({
+      where: {
+        workspaceId: res.locals.atelier.workspaceId,
+        scope: "premises/" + res.locals.societyNumber,
+      },
+    });
+  });
   res.sendStatus(204);
 }
 export async function removeDocument(req: Request, res: Response) {

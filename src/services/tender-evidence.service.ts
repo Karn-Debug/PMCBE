@@ -1,3 +1,4 @@
+import { HttpError } from "../utils/http-error.js";
 import { z } from "zod";
 import { db } from "../config/database.js";
 import { requestReportJson } from "./openai-report.service.js";
@@ -45,6 +46,14 @@ export async function readBidEvidence(
               Buffer.from(bytes).toString("base64"),
           },
         ],
+      }).catch((error) => {
+        if (!(error instanceof HttpError) || error.status !== 422) throw error;
+        return {
+          observations: [],
+          uncertainties: [
+            "This attachment could not be read. Review it manually before deciding.",
+          ],
+        };
       });
       await db.pmcBidFile.update({ where: { id: file.id }, data: { review } });
     }

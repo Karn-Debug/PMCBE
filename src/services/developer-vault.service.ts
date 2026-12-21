@@ -67,7 +67,7 @@ function asDeveloper(row: PmcDeveloper) {
   const profile = Object.fromEntries(
     profileKeys.filter((key) => row[key] != null).map((key) => [key, row[key]]),
   );
-  return { id, name, email, gstin, profile };
+  return { id, name, email, gstin, profile, updatedAt: row.updatedAt };
 }
 export async function listDevelopers(workspaceId: string) {
   const rows = await db.pmcDeveloper.findMany({
@@ -81,7 +81,23 @@ export async function saveDeveloper(
   id: string | undefined,
   input: unknown,
 ) {
-  const data = parse(input);
+  const { updatedAt, ...values } = z
+    .record(z.string(), z.unknown())
+    .parse(input);
+  const data = parse(values);
+  if (id && updatedAt) {
+    const rows = await db.pmcDeveloper.updateManyAndReturn({
+      where: {
+        workspaceId,
+        id,
+        updatedAt: new Date(z.iso.datetime().parse(updatedAt)),
+      },
+      data,
+    });
+    if (!rows.length)
+      throw new HttpError(409, "Developer details changed. Refresh and retry.");
+    return asDeveloper(rows[0]);
+  }
   const row = id
     ? await db.pmcDeveloper.update({ where: { workspaceId, id }, data })
     : await db.pmcDeveloper.create({ data: { ...data, workspaceId } });

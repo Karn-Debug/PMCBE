@@ -86,14 +86,19 @@ export async function upload(req: Request, res: Response) {
     throw new HttpError(422, "The source worksheets could not be read.");
   // Existing Excel imports can still use the portal's worksheet view without an AI key.
   const statement = process.env.OPENAI_API_KEY?.trim()
-    ? { ...source, report: await buildFeasibilityReport(workbook) }
+    ? {
+        ...source,
+        report: await buildFeasibilityReport(workbook).catch((error) => {
+          if (/\.pdf$/i.test(originalname)) throw error;
+          return undefined;
+        }),
+      }
     : source;
   const revision = await db.$transaction(async (tx) => {
-    const { revisionCount } = await tx.atelierSociety.update({
-      where: { number: row.number },
-      data: { revisionCount: { increment: 1 } },
-      select: { revisionCount: true },
-    });
+    // A revision is independent of edits to society details. Leave their version unchanged.
+    const [{ revisionCount }] = await tx.$queryRaw<
+      { revisionCount: number }[]
+    >`UPDATE "AtelierSociety" SET "revisionCount"="revisionCount"+1 WHERE "number"=${row.number} RETURNING "revisionCount"`;
     return tx.atelierRevision.create({
       data: {
         societyNumber: row.number,

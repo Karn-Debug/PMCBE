@@ -53,7 +53,13 @@ export function premisesData(row: z.output<typeof premisesFields>) {
       status === "Verified" ? ("Verified" as const) : ("Pending" as const),
   };
 }
+import { reveal } from "../utils/aadhaar.js";
+import { meta } from "./workspace.js";
 export const memberInclude = {
+  memberFiles: {
+    select: { ...meta, kind: true },
+    orderBy: { createdAt: "asc" as const },
+  },
   members: {
     select: { id: true, name: true },
     orderBy: { createdAt: "asc" as const },
@@ -72,9 +78,25 @@ export function memberData(names: string[]) {
 export function presentPremises(
   p: Prisma.PmcPremisesGetPayload<{ include: typeof memberInclude }>,
 ) {
-  const { societyNumber, unitKey: _key, ...row } = p;
+  const {
+    societyNumber,
+    unitKey: _key,
+    aadhaarCipher,
+    memberFiles,
+    ...row
+  } = p;
+  const files = (kind: string) =>
+    memberFiles.filter((f) => f.kind === kind).map(({ kind, ...meta }) => meta);
   return {
     ...row,
+    aadhaarNumber: reveal(aadhaarCipher, p.id),
+    residential:
+      p.residential ?? (p.premisesType === "Commercial" ? "No" : "Yes"),
+    documents: {
+      paaa: files("paaa")[0] ?? null,
+      consent: files("consent")[0] ?? null,
+      personal: files("personal"),
+    },
     societyId: societyRef(societyNumber),
     memberName: p.members.map((m) => m.name).join(", "),
     existingArea: p.existingArea?.toString() ?? "",
@@ -184,24 +206,42 @@ export function presentMeeting(
     date: m.date.toISOString().slice(0, 16),
   };
 }
-export async function registerLists(workspaceId: string, number?: number) {
-  const where = { society: { workspaceId }, societyNumber: number };
+export async function registerLists(
+  workspaceId: string,
+  number?: number,
+  actor?: import("./workspace.js").Actor,
+) {
+  const where = {
+    society: { workspaceId },
+    societyNumber:
+      actor?.employeeId && !actor.allSocieties
+        ? { in: actor.societyIds!.map((id) => Number(id.slice(4))) }
+        : number,
+  };
+  const visible = (key: string) =>
+    !actor?.employeeId || actor.modules?.includes("society/" + key);
   const [premises, documents, meetings] = await Promise.all([
-    db.pmcPremises.findMany({
-      where,
-      include: memberInclude,
-      orderBy: [{ wing: "asc" }, { premisesNumber: "asc" }],
-    }),
-    db.pmcDocument.findMany({
-      where,
-      select: documentSelect,
-      orderBy: { createdAt: "desc" },
-    }),
-    db.pmcMeeting.findMany({
-      where,
-      include: meetingInclude,
-      orderBy: { date: "desc" },
-    }),
+    !visible("members")
+      ? []
+      : db.pmcPremises.findMany({
+          where,
+          include: memberInclude,
+          orderBy: [{ wing: "asc" }, { premisesNumber: "asc" }],
+        }),
+    !visible("documents")
+      ? []
+      : db.pmcDocument.findMany({
+          where,
+          select: documentSelect,
+          orderBy: { createdAt: "desc" },
+        }),
+    !visible("meetings")
+      ? []
+      : db.pmcMeeting.findMany({
+          where,
+          include: meetingInclude,
+          orderBy: { date: "desc" },
+        }),
   ]);
   return {
     premises: premises.map(presentPremises),

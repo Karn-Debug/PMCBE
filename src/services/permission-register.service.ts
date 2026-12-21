@@ -38,7 +38,7 @@ export async function setupPermissions(societyNumber: number) {
           societyNumber,
           headKey: key,
           name,
-          nameKey: nameKey(name),
+          nameKey: null,
           phase: subgroup ? "iod" : key,
           stage: subgroup ? key : null,
           parentId: subgroup ? iodId : null,
@@ -103,6 +103,7 @@ function nodeFields(
       progress_percent: 0,
     },
     id: row.id,
+    updatedAt: row.updatedAt,
     name: row.name,
     parent_id: row.parentId,
     permission_id: row.masterId,
@@ -224,6 +225,7 @@ export async function getRegister(
 }
 const fields = z
   .object({
+    updatedAt: z.iso.datetime(),
     name: nameField,
     parentId: z.string().min(1),
     masterId: z.string().min(1).nullable(),
@@ -282,7 +284,7 @@ async function persistEntry(
   societyNumber: number,
   actor: Actor,
   id: string | undefined,
-  data: z.infer<typeof fields>,
+  { updatedAt, ...data }: z.infer<typeof fields>,
 ) {
   if (!id && data.externalRef) {
     const existing = await tx.pmcPermissionEntry.findUnique({
@@ -300,6 +302,8 @@ async function persistEntry(
         where: { id, societyNumber },
       })
     : null;
+  if (current && updatedAt && updatedAt !== current.updatedAt.toISOString())
+    throw new HttpError(409, "This permission changed. Refresh before saving.");
   if (current?.headKey) {
     const values = fields
       .pick({ remark: true, expDate: true, compliance: true, aiText: true })

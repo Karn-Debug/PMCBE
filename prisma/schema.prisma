@@ -1018,6 +1018,13 @@ enum AtelierReview {
   SUPERSEDED
 }
 model AtelierWorkspace {
+  firm PmcFirm?
+  terms PmcTerms[]
+  employees PmcEmployee[]
+  topics PmcTeamTopic[]
+  teamTasks PmcTeamTask[]
+  files PmcSharedFile[]
+  events PmcEvent[]
   developers PmcDeveloper[]
   permissionMasters PmcPermissionMaster[]
   id String @id
@@ -1038,6 +1045,7 @@ model AtelierReset {
   attempts Int @default(0)
 }
 model AtelierUser {
+  employee PmcEmployee?
   role AtelierAccountRole @default(pmc)
   reset AtelierReset?
   id String @id @default(cuid())
@@ -1062,6 +1070,10 @@ model AtelierSession {
   @@index([expiresAt])
 }
 model AtelierSociety {
+  committee Json?
+  managerId String?
+  fees PmcFeeRecord?
+  teamTasks PmcTeamTask[]
   procurement PmcTender?
   permissionEntries PmcPermissionEntry[]
   citizenSnapshot PmcCitizenSnapshot?
@@ -1145,6 +1157,11 @@ enum PmcVerification {
   Clarification
 }
 model PmcPremises {
+  contactNumber String @default("")
+  email String @default("")
+  aadhaarCipher String?
+  residential String?
+  memberFiles PmcMemberFile[]
   id String @id @default(cuid())
   societyNumber Int
   society AtelierSociety @relation(fields: [societyNumber], references: [number], onDelete: Cascade)
@@ -1282,7 +1299,7 @@ model PmcPermissionEntry {
   parent PmcPermissionEntry? @relation("PmcPermissionTree",fields:[parentId],references:[id],onDelete:Cascade)
   children PmcPermissionEntry[] @relation("PmcPermissionTree")
   name String
-  nameKey String
+  nameKey String?
   phase String
   stage String?
   type String?
@@ -1399,6 +1416,9 @@ model PmcTender {
   updatedAt DateTime @updatedAt
 }
 model PmcTenderInvitation {
+  cycle String @default("active")
+  updatedAt DateTime @default(now()) @updatedAt
+  deliveryError String?
   id String @id @default(cuid())
   tenderId String
   tender PmcTender @relation(fields:[tenderId],references:[id],onDelete:Cascade)
@@ -1418,7 +1438,7 @@ model PmcTenderInvitation {
   designation String?
   signedAt DateTime?
   files PmcBidFile[]
-  @@unique([tenderId,developerId])
+  @@unique([tenderId,developerId,cycle])
 }
 model PmcBidFile {
   review Json?
@@ -1430,4 +1450,136 @@ model PmcBidFile {
   bytes Bytes
   createdAt DateTime @default(now())
   @@index([invitationId])
+}
+
+model PmcMemberFile {
+  id String @id @default(cuid())
+  premisesId String
+  premises PmcPremises @relation(fields:[premisesId],references:[id],onDelete:Cascade)
+  kind String
+  slot String?
+  name String
+  size Int
+  type String
+  content Bytes
+  createdAt DateTime @default(now())
+  @@unique([premisesId,slot])
+}
+
+model PmcFeeRecord {
+  societyNumber Int @id
+  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  record Json
+  updatedAt DateTime @updatedAt
+}
+
+model PmcTerms {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  scope String
+  html String
+  updatedAt DateTime @updatedAt
+  @@index([workspaceId,scope,updatedAt])
+}
+
+model PmcFirm {
+  workspaceId String @id
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  details Json
+  updatedAt DateTime @updatedAt
+}
+
+model PmcEmployee {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  userId String? @unique
+  user AtelierUser? @relation(fields:[userId],references:[id])
+  name String
+  mobile String
+  email String?
+  designation String
+  department String
+  allSocieties Boolean
+  societyIds String[]
+  modules String[]
+  photoId String?
+  signatureId String?
+  active Boolean @default(true)
+  deleted Json?
+  addedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tasks PmcTeamTask[]
+  @@unique([workspaceId,mobile])
+  @@unique([workspaceId,email])
+}
+
+model PmcTeamTopic {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  name String
+  nameKey String
+  description String
+  memberIds String[]
+  tasks PmcTeamTask[]
+  updatedAt DateTime @updatedAt
+  @@unique([workspaceId,nameKey])
+}
+
+model PmcTeamTask {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  title String
+  description String
+  societyNumber Int?
+  society AtelierSociety? @relation(fields:[societyNumber],references:[number],onDelete:SetNull)
+  topicId String?
+  topic PmcTeamTopic? @relation(fields:[topicId],references:[id],onDelete:SetNull)
+  assigneeId String?
+  assignee PmcEmployee? @relation(fields:[assigneeId],references:[id])
+  dueDate String
+  priority String
+  status String
+  completedOn String?
+  files Json
+  comments Json
+  history Json
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deleted Json?
+  @@index([workspaceId,societyNumber])
+}
+
+model PmcSharedFile {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  purpose String
+  uploadedBy String
+  ownerId String?
+  name String
+  size Int
+  type String
+  content Bytes
+  createdAt DateTime @default(now())
+  @@index([workspaceId,ownerId])
+}
+
+model PmcEvent {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  userId String?
+  societyId String?
+  title String
+  link String
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  @@index([workspaceId,userId,createdAt])
+  @@index([workspaceId,societyId,createdAt])
 }

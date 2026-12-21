@@ -80,6 +80,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     .expect(200);
   let documentReads = 0;
   const calls: string[] = [];
+  let resendTo: string | undefined;
   const mailbox = new Map<string, string>();
   let firstAttempt = true;
   t.mock.method(globalThis, "fetch", async (url: any, init: any) => {
@@ -97,7 +98,8 @@ test("developer import to signed award, with isolated workspaces and idempotent 
         firstAttempt = false;
         return Response.json({ code: "unavailable" }, { status: 503 });
       }
-      assert.equal(mailbox.has(dest), false);
+      assert.equal(mailbox.has(dest), dest === resendTo);
+      resendTo = undefined;
       const token = /\/bid#([a-f0-9]{64})/.exec(msg.htmlContent)![1];
       assert.match(msg.htmlContent, /Open tender<\/a>/);
       assert.ok(!msg.htmlContent.replace(/<[^>]*>/g, "").includes(token));
@@ -357,6 +359,31 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     .expect(200);
   await floats().expect(200);
   await floats().expect(200);
+  const floated = (await client.get(base).expect(200)).body;
+  assert.match(floated.closesAt, /T18:29:59/);
+  await client
+    .post(base + "/extend")
+    .send({
+      revision: floated.revision,
+      closesAt: new Date(Date.now() + 4 * 86400000).toISOString(),
+    })
+    .expect(200);
+  await client
+    .post(base + "/extend")
+    .send({
+      revision: floated.revision,
+      closesAt: new Date(Date.now() + 6 * 86400000).toISOString(),
+    })
+    .expect(409);
+  const open = (await client.get(base)).body;
+  resendTo = open.invitations[0].email;
+  const oldToken = mailbox.get(open.invitations[0].email);
+  await client
+    .post(base + "/invitations/" + open.invitations[0].id + "/resend")
+    .send({ revision: open.revision })
+    .expect(200);
+  assert.equal(resendTo, undefined);
+  assert.notEqual(mailbox.get(open.invitations[0].email), oldToken);
   assert.equal(mailbox.size, 2);
   assert.ok(mailbox.has("corrected@example.test"));
   // Older stored tenders can still have mandatory flags on all fields.
@@ -407,12 +434,19 @@ test("developer import to signed award, with isolated workspaces and idempotent 
     await guest
       .put(bid + "/draft")
       .set("Authorization", header)
-      .send({ answers })
+      .send({ answers, signer: "Draft bidder", designation: "Director" })
       .expect(200);
+    const stored = (
+      await guest.get(bid).set("Authorization", header).expect(200)
+    ).body;
+    assert.equal(stored.signer, "Draft bidder");
+    assert.equal(stored.designation, "Director");
     const draft = (await client.get(base).expect(200)).body.invitations.find(
       (i: any) => i.email === address,
     );
     assert.deepEqual(draft.answers, {});
+    assert.equal(draft.signer, null);
+    assert.equal(draft.designation, null);
     assert.equal(draft.files.length, 0);
     await guest
       .post(bid + "/sign")

@@ -153,7 +153,7 @@ test("Society and premises imports, files and decisions persist within the signe
   await client
     .put(unitUrl)
     .send({ updatedAt: unit.updatedAt, premisesNumber: "001" })
-    .expect(404);
+    .expect(409);
   const fresh = await client
     .post(units)
     .send({ premisesNumber: "002" })

@@ -80,6 +80,7 @@ export async function responseView(identity: Identity) {
     closesAt: row.tender.closesAt,
     form: issuedForm(societyDetails, approvedForm(row.tender)),
     answers: row.answers,
+    updatedAt: row.updatedAt,
     files: row.files,
     signedAt: row.signedAt,
     signer: row.signer,
@@ -97,6 +98,8 @@ async function writable(tx: Prisma.TransactionClient, identity: Identity) {
     include,
   });
   if (
+    row.cycle !== "active" ||
+    row.delivery !== "SENT" ||
     row.signedAt ||
     row.tender.stage !== "FLOATED" ||
     !row.tender.closesAt ||
@@ -115,6 +118,7 @@ export async function saveResponse(
       answers: z.record(z.string(), z.string().trim().max(8000)).default({}),
       signer: z.string().trim().max(160).optional(),
       designation: z.string().trim().max(160).optional(),
+      updatedAt: z.iso.datetime().optional(),
       consent: z.boolean().optional(),
     })
     .parse(input);
@@ -122,6 +126,8 @@ export async function saveResponse(
     const row = await writable(tx, identity),
       form = approvedForm(row.tender),
       allowed = new Set(form.fields.map((f) => f.id));
+    if (data.updatedAt && data.updatedAt !== row.updatedAt.toISOString())
+      throw new HttpError(409, "The bid changed. Reload before saving.");
     if (Object.keys(data.answers).some((k) => !allowed.has(k)))
       throw new HttpError(
         400,
@@ -143,6 +149,8 @@ export async function saveResponse(
       where: { id: row.id },
       data: {
         answers: data.answers,
+        signer: data.signer,
+        designation: data.designation,
         ...(sign
           ? {
               signer: data.signer,
@@ -152,11 +160,48 @@ export async function saveResponse(
           : {}),
       },
     });
-    if (sign)
+    if (sign) {
+      const { workspaceId, number } = await tx.atelierSociety.findUniqueOrThrow(
+        {
+          where: { number: row.tender.societyNumber },
+          select: { workspaceId: true, number: true },
+        },
+      );
+      const societyId = "SOC-" + String(number).padStart(4, "0");
+      const recipients = await tx.atelierUser.findMany({
+        where: {
+          workspaceId,
+          active: true,
+          role: "pmc",
+          OR: [
+            { employee: null },
+            {
+              employee: {
+                modules: { has: "tenders" },
+                OR: [
+                  { allSocieties: true },
+                  { societyIds: { has: societyId } },
+                ],
+              },
+            },
+          ],
+        },
+        select: { id: true },
+      });
+      await tx.pmcEvent.createMany({
+        data: recipients.map((u) => ({
+          workspaceId,
+          userId: u.id,
+          societyId,
+          title: "Bid signed · " + row.name,
+          link: "/tenders",
+        })),
+      });
       await tx.pmcTender.update({
         where: { id: row.tenderId },
         data: { comparison: Prisma.DbNull, revision: { increment: 1 } },
       });
+    }
   });
 }
 export async function uploadEvidence(

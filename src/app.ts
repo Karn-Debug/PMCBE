@@ -8,16 +8,25 @@ import { errorHandler } from "./middleware/error.middleware.js";
 import routes from "./routes/index.js";
 
 const helmetMiddleware = (
-  typeof helmet === "function" ? helmet : (helmet as { default: unknown }).default
+  typeof helmet === "function"
+    ? helmet
+    : (helmet as { default: unknown }).default
 ) as () => express.RequestHandler;
 
 export const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", trustProxy);
+const termsBody = express.json({ limit: "10mb" }),
+  regularBody = express.json({ limit: "2mb" });
 app.use(
   helmetMiddleware(),
   cors(),
-  express.json({ limit: "2mb" }),
+  (req: express.Request, res: express.Response, next: express.NextFunction) =>
+    (/^\/api\/(pmc|atelier)\/(terms\/standard|societies\/SOC-\d+\/terms)$/.test(
+      req.path,
+    )
+      ? termsBody
+      : regularBody)(req, res, next),
   cookieParser(),
 );
 
@@ -156,11 +165,15 @@ app.get("/", (_req, res) => {
 </html>`);
 });
 
-
-app.use("/api", (_req, res, next) => {
-  res.setHeader("Cache-Control", "no-store");
-  next();
-}, apiLimit, routes);
+app.use(
+  "/api",
+  (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  },
+  apiLimit,
+  routes,
+);
 app.use(errorHandler);
 
 export default app;

@@ -30,12 +30,14 @@ const fileMeta = { id: true, name: true, field: true, createdAt: true };
 const tenderQuery = {
   society: { select: brief },
   invitations: {
+    where: { cycle: "active" },
     select: {
       id: true,
       developerId: true,
       name: true,
       email: true,
       delivery: true,
+      deliveryError: true,
       sentAt: true,
       signedAt: true,
       signer: true,
@@ -71,7 +73,9 @@ export async function getTender(workspaceId: string, id: string) {
       ),
     societyId: societyRef(t.societyNumber),
     invitations: t.invitations.map((i) =>
-      i.signedAt ? i : { ...i, answers: {}, files: [] },
+      i.signedAt
+        ? i
+        : { ...i, answers: {}, files: [], signer: null, designation: null },
     ),
   };
 }
@@ -83,7 +87,7 @@ export async function listTenders(workspaceId: string) {
       stage: true,
       updatedAt: true,
       society: { select: brief },
-      invitations: { select: { signedAt: true } },
+      invitations: { where: { cycle: "active" }, select: { signedAt: true } },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -168,6 +172,12 @@ export async function generate(
     ],
   });
 }
+function endOfDay(instant: string) {
+  const day = new Date(Date.parse(instant) + 330 * 60000)
+    .toISOString()
+    .slice(0, 10);
+  return new Date(day + "T23:59:59+05:30");
+}
 export async function approve(workspaceId: string, id: string, input: unknown) {
   const { revision, index, closesAt } = z
     .object({
@@ -179,11 +189,11 @@ export async function approve(workspaceId: string, id: string, input: unknown) {
   const t = await owned(workspaceId, id);
   if (!z.array(formSchema).parse(t.variants)[index])
     throw new HttpError(400, "Choose a generated form.");
-  if (Date.parse(closesAt) <= Date.now())
+  if (endOfDay(closesAt).getTime() <= Date.now())
     throw new HttpError(400, "Choose a future submission deadline.");
   await changed(id, revision, "DRAFT", {
     selected: index,
-    closesAt: new Date(closesAt),
+    closesAt: endOfDay(closesAt),
     stage: "APPROVED",
   });
 }
@@ -201,8 +211,11 @@ export async function floatTender(
   id: string,
   input: unknown,
 ) {
-  const { developerIds } = z
-    .object({ developerIds: z.array(z.string()).min(1).max(50) })
+  const { developerIds, revision } = z
+    .object({
+      revision: revisionField.optional(),
+      developerIds: z.array(z.string()).min(1).max(50),
+    })
     .parse(input);
   const developers = await db.pmcDeveloper.findMany({
     where: { workspaceId, id: { in: developerIds } },
@@ -229,6 +242,7 @@ export async function floatTender(
       include: { society: { select: brief } },
     });
     if (
+      (revision !== undefined && tender.revision !== revision) ||
       !["APPROVED", "FLOATED"].includes(tender.stage) ||
       !tender.closesAt ||
       tender.closesAt.getTime() <= Date.now()
@@ -247,7 +261,7 @@ export async function floatTender(
   const details = tenderDetails(t.society);
   const pdf = await tenderPdf(details, approvedForm(t), t.closesAt!);
   const recipients = await db.pmcTenderInvitation.findMany({
-    where: { tenderId: id, developerId: { in: developerIds } },
+    where: { tenderId: id, cycle: "active", developerId: { in: developerIds } },
   });
   async function deliver(i: (typeof recipients)[number]) {
     const recipient = recipientsToInvite.find(
@@ -258,6 +272,8 @@ export async function floatTender(
     const claim = await db.pmcTenderInvitation.updateMany({
       where: {
         id: i.id,
+        cycle: "active",
+        signedAt: null,
         tender: { stage: "FLOATED" },
         OR: [
           { delivery: { in: ["PENDING", "FAILED"] } },
@@ -266,6 +282,7 @@ export async function floatTender(
       },
       data: {
         delivery: "SENDING",
+        deliveryError: null,
         email: recipient.email,
         name: recipient.name,
         tokenHash,
@@ -285,7 +302,12 @@ export async function floatTender(
     } catch {
       await db.pmcTenderInvitation.updateMany({
         where: { id: i.id, tokenHash },
-        data: { delivery: "FAILED", leaseUntil: null },
+        data: {
+          delivery: "FAILED",
+          leaseUntil: null,
+          deliveryError:
+            "Email delivery failed. Check the recipient and Brevo sender settings.",
+        },
       });
       return;
     }
@@ -429,4 +451,135 @@ export async function prepareComparison(workspaceId: string, id: string) {
     db.pmcBidFile.count({ where: missing }),
   ]);
   return { total, remaining };
+}
+
+export async function extend(workspaceId: string, id: string, input: unknown) {
+  const { revision, closesAt } = z
+    .object({ revision: revisionField, closesAt: z.iso.datetime() })
+    .parse(input);
+  const tender = await owned(workspaceId, id),
+    deadline = endOfDay(closesAt);
+  if (
+    tender.stage !== "FLOATED" ||
+    !tender.closesAt ||
+    deadline <= tender.closesAt ||
+    deadline.getTime() <= Date.now()
+  )
+    throw new HttpError(
+      409,
+      "Choose a future date after the existing deadline.",
+    );
+  await changed(id, revision, "FLOATED", { closesAt: deadline });
+}
+export async function cancel(workspaceId: string, id: string, input: unknown) {
+  const { revision, reason } = z
+    .object({
+      revision: revisionField,
+      reason: z.string().trim().min(1).max(500),
+    })
+    .parse(input);
+  await db.$transaction(async (tx) => {
+    await lockTender(tx, id);
+    const t = await tx.pmcTender.findFirstOrThrow({
+      where: { id, society: { workspaceId } },
+      include: { invitations: { where: { cycle: "active" } } },
+    });
+    if (
+      t.revision !== revision ||
+      t.stage !== "FLOATED" ||
+      t.invitations.some((i) => i.signedAt || i.delivery === "SENDING")
+    )
+      throw new HttpError(
+        409,
+        "Only floated tenders with no signed bids or pending deliveries can be cancelled.",
+      );
+    await tx.pmcTenderInvitation.updateMany({
+      where: { tenderId: id, cycle: "active" },
+      data: { cycle: "cancelled-" + revision, tokenHash: null },
+    });
+    await tx.pmcTender.update({
+      where: { id },
+      data: {
+        stage: "DRAFT",
+        selected: null,
+        closesAt: null,
+        revision: { increment: 1 },
+      },
+    });
+    await tx.pmcEvent.create({
+      data: {
+        workspaceId,
+        societyId: societyRef(t.societyNumber),
+        title: "Tender cancelled · " + reason,
+        link: "/tenders/" + id,
+      },
+    });
+  });
+}
+export async function resend(
+  workspaceId: string,
+  id: string,
+  invitationId: string,
+  input: unknown,
+) {
+  const { revision } = z.object({ revision: revisionField }).parse(input);
+  const row = await db.pmcTenderInvitation.findFirstOrThrow({
+    where: {
+      id: invitationId,
+      cycle: "active",
+      tenderId: id,
+      tender: { society: { workspaceId } },
+    },
+    include: { tender: { include: { society: { select: brief } } } },
+  });
+  const t = row.tender;
+  if (
+    t.revision !== revision ||
+    t.stage !== "FLOATED" ||
+    !t.closesAt ||
+    t.closesAt.getTime() <= Date.now() ||
+    row.signedAt ||
+    row.delivery !== "SENT"
+  )
+    throw new HttpError(
+      409,
+      "Only open, unsigned invitations can be sent again.",
+    );
+  mailSettings();
+  const details = tenderDetails(t.society),
+    pdf = await tenderPdf(details, approvedForm(t), t.closesAt);
+  const token = randomBytes(32).toString("hex");
+  const claim = await db.pmcTenderInvitation.updateMany({
+    where: {
+      id: row.id,
+      updatedAt: row.updatedAt,
+      delivery: "SENT",
+      signedAt: null,
+      cycle: "active",
+    },
+    data: { delivery: "SENDING", leaseUntil: new Date(Date.now() + 600000) },
+  });
+  if (!claim.count)
+    throw new HttpError(409, "Invitation changed. Please reload.");
+  try {
+    await tenderMail.send(row.email, row.name, details, token, pdf, t.closesAt);
+  } catch {
+    await db.pmcTenderInvitation.updateMany({
+      where: { id: row.id, delivery: "SENDING" },
+      data: { delivery: "SENT", leaseUntil: null },
+    });
+    throw new HttpError(
+      502,
+      "Email delivery failed. The previous invitation is still valid.",
+    );
+  }
+  await db.pmcTenderInvitation.updateMany({
+    where: { id: row.id, delivery: "SENDING", cycle: "active" },
+    data: {
+      delivery: "SENT",
+      tokenHash: hash(token),
+      sentAt: new Date(),
+      leaseUntil: null,
+    },
+  });
 }

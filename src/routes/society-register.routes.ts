@@ -63,7 +63,13 @@ const ingest: RequestHandler = async (req, res) => {
 };
 router.get("/registers", c.portfolio);
 router.post("/societies/import", one, ingest);
+import { saveMember, getFile } from "../controllers/member-details.js";
 const premises = Router();
+premises
+  .put("/:recordId/details", saveMember)
+  .post("/:recordId/documents", one, saveMember)
+  .get("/:recordId/documents/:documentId", getFile)
+  .delete("/:recordId/documents/:documentId", saveMember);
 premises
   .get("/", c.listPremises)
   .post("/", c.savePremises)

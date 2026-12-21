@@ -62,10 +62,8 @@ export async function setup(_req: Request, res: Response) {
 }
 export async function updateDays(req: Request, res: Response) {
   const days = z.number().int().min(0).max(3650).parse(req.body?.days);
-  await db.atelierSociety.update({
-    where: { number: res.locals.society.number },
-    data: { permissionExpiryDays: days },
-  });
+  // Permission preferences have their own lifecycle, separate from profile edits.
+  await db.$executeRaw`UPDATE "AtelierSociety" SET "permissionExpiryDays"=${days} WHERE "number"=${res.locals.society.number}`;
   res.sendStatus(204);
 }
 export async function persistEntry(req: Request, res: Response) {

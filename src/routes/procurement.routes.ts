@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
-import { authLimit } from "../middleware/rate-limit.middleware.js";
+import { bidLimit } from "../middleware/rate-limit.middleware.js";
 import { HttpError } from "../utils/http-error.js";
 import * as c from "../controllers/procurement.controller.js";
 import * as service from "../services/procurement.service.js";
@@ -18,7 +18,7 @@ const upload: RequestHandler = (req, res, next) =>
     ),
   );
 export const publicBids = Router();
-publicBids.post("/access", authLimit, c.exchange);
+publicBids.post("/access", bidLimit, c.exchange);
 publicBids.use(c.authorizedBid);
 publicBids
   .get("/", c.view)
@@ -33,6 +33,7 @@ router
   .get("/developers/export", c.exportDevelopers)
   .post("/developers", c.manager, c.saveDeveloper)
   .put("/developers/:id", c.manager, c.saveDeveloper)
+  .delete("/developers/:id", c.manager, c.removeDeveloper)
   .post("/developers/import", c.manager, upload, c.importDevelopers);
 router
   .get("/tenders", c.index)
@@ -43,6 +44,22 @@ router
 router
   .post("/tenders/:id/generate", c.manager, c.action(service.generate))
   .post("/tenders/:id/approve", c.manager, c.action(service.approve))
+  .post("/tenders/:id/extend", c.manager, c.action(service.extend))
+  .post("/tenders/:id/cancel", c.manager, c.action(service.cancel))
+  .post(
+    "/tenders/:id/invitations/:invitationId/resend",
+    c.manager,
+    async (req, res) => {
+      const { workspaceId } = res.locals.atelier;
+      await service.resend(
+        workspaceId,
+        req.params.id,
+        req.params.invitationId,
+        req.body,
+      );
+      res.json(await service.getTender(workspaceId, req.params.id));
+    },
+  )
   .post("/tenders/:id/reopen", c.manager, c.action(service.reopen))
   .post("/tenders/:id/float", c.manager, c.action(service.floatTender))
   .post("/tenders/:id/prepare-comparison", c.manager, c.prepareComparison)

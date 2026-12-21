@@ -9,6 +9,18 @@ export const errorHandler = (
   res: express.Response,
   _next: express.NextFunction,
 ) => {
+  const kind = (error as { type?: string })?.type;
+  if (kind === "entity.parse.failed" || kind === "entity.too.large") {
+    res
+      .status(kind === "entity.parse.failed" ? 400 : 413)
+      .json({
+        error:
+          kind === "entity.parse.failed"
+            ? "Invalid JSON."
+            : "The request is too large.",
+      });
+    return;
+  }
   if (error instanceof z.ZodError) {
     res.status(400).json({
       error: error.issues
@@ -32,11 +44,29 @@ export const errorHandler = (
   }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2025") {
-      res.status(404).json({ error: "The record was changed or removed. Refresh and try again." });
+      res
+        .status(404)
+        .json({
+          error: "The record was changed or removed. Refresh and try again.",
+        });
       return;
     }
     if (error.code === "P2002") {
-      res.status(409).json({ error: "This reference or email already exists" });
+      const messages: Record<string, string> = {
+        PmcPremises: "This room already exists in the selected wing.",
+        PmcPermissionEntry: "This permission already exists in the society.",
+        PmcPermissionMaster: "This permission is already in the catalogue.",
+        PmcEmployee: "Someone else has this mobile number or email.",
+        PmcTeamTopic: "A topic with this name already exists.",
+        PmcFeeRecord: "The fee structure has changed. Refresh and retry.",
+      };
+      res
+        .status(409)
+        .json({
+          error:
+            messages[String(error.meta?.modelName)] ||
+            "This reference or email already exists",
+        });
       return;
     }
     if (error.code === "P2034") {

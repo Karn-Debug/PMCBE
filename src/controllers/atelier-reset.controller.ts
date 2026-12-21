@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { send, mailReady } from "../services/workspace-mail.js";
+import { randomBytes, randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "../config/database.js";
@@ -7,14 +8,16 @@ import { HttpError } from "../utils/http-error.js";
 import { hash } from "../utils/crypto.js";
 
 function localResetCode() {
-  const otp = process.env.PMC_LOCAL_RESET_OTP || process.env.ATELIER_LOCAL_RESET_OTP;
+  const otp =
+    process.env.PMC_LOCAL_RESET_OTP || process.env.ATELIER_LOCAL_RESET_OTP;
   const local = (host: string) =>
     ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
   if (
     process.env.NODE_ENV !== "development" ||
     !local(process.env.HOST || "") ||
     !local(new URL(process.env.DATABASE_URL!).hostname) ||
-    !otp || !/^\d{6}$/.test(otp)
+    !otp ||
+    !/^\d{6}$/.test(otp)
   )
     throw new HttpError(
       503,
@@ -23,7 +26,15 @@ function localResetCode() {
   return otp;
 }
 export async function beginReset(req: Request, res: Response) {
-  localResetCode();
+  const local =
+    process.env.NODE_ENV === "development" &&
+    ["localhost", "127.0.0.1"].includes(
+      new URL(process.env.DATABASE_URL!).hostname,
+    );
+  const code =
+    !local && mailReady()
+      ? String(randomInt(100000, 1000000))
+      : localResetCode();
   const email = z.email().toLowerCase().parse(req.body?.email);
   const user = await db.atelierUser.findFirst({
     where: { email, active: true },
@@ -32,7 +43,7 @@ export async function beginReset(req: Request, res: Response) {
   const challenge = randomBytes(32).toString("hex");
   if (user) {
     const data = {
-      tokenHash: hash(challenge),
+      tokenHash: hash(challenge) + "." + hash(challenge + ":" + code),
       expiresAt: new Date(Date.now() + 10 * 60_000),
       attempts: 0,
     };
@@ -41,11 +52,18 @@ export async function beginReset(req: Request, res: Response) {
       create: { userId: user.id, ...data },
       update: data,
     });
+    if (!local)
+      await send(
+        email,
+        "Stallion PMC verification code",
+        "<p>Use this verification code within 10 minutes.</p><h2>" +
+          code +
+          "</h2>",
+      );
   }
   res.json({ challenge });
 }
 export async function finishReset(req: Request, res: Response) {
-  const expected = localResetCode();
   const { challenge, code, password } = z
     .object({
       challenge: z.string().regex(/^[a-f0-9]{64}$/),
@@ -60,17 +78,16 @@ export async function finishReset(req: Request, res: Response) {
         ),
     })
     .parse(req.body);
-  const validCode = timingSafeEqual(Buffer.from(code), Buffer.from(expected));
-  const tokenHash = hash(challenge);
+  const tokenHash = hash(challenge) + "." + hash(challenge + ":" + code);
   const where = {
     tokenHash,
     expiresAt: { gt: new Date() },
     attempts: { lt: 5 },
     user: { active: true },
   };
-  if (!validCode) {
+  if (!(await db.atelierReset.findFirst({ where }))) {
     await db.atelierReset.updateMany({
-      where,
+      where: { ...where, tokenHash: { startsWith: hash(challenge) + "." } },
       data: { attempts: { increment: 1 } },
     });
   } else {

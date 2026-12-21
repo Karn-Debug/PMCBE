@@ -61,6 +61,13 @@ export function issuedForm(
 }
 
 export function submissionDeadline(date: Date) {
+  if (date.toISOString().slice(11, 19) === "18:29:59")
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(date);
   return (
     new Intl.DateTimeFormat("en-IN", {
       timeZone: "Asia/Kolkata",

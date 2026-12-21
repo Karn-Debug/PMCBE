@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { canSee } from "../services/workspace.js";
 import type { RequestHandler } from "express";
 import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
@@ -37,7 +39,11 @@ export const exportDevelopers: Handler = async (_req, res) => {
     .send(await vault.exportDevelopers(res.locals.atelier.workspaceId));
 };
 export const index: Handler = async (_req, res) => {
-  res.json(await tender.listTenders(res.locals.atelier.workspaceId));
+  res.json(
+    (await tender.listTenders(res.locals.atelier.workspaceId)).filter((row) =>
+      canSee(res.locals.atelier, row.societyId),
+    ),
+  );
 };
 export const create: Handler = async (req, res) => {
   res.json(await tender.createTender(res.locals.atelier.workspaceId, req.body));
@@ -107,4 +113,29 @@ export const prepareComparison: Handler = async (req, res) => {
       req.params.id,
     ),
   );
+};
+export const removeDeveloper: Handler = async (req, res) => {
+  const where = {
+    id: req.params.id,
+    workspaceId: res.locals.atelier.workspaceId,
+  };
+  await db.pmcDeveloper.findFirstOrThrow({ where });
+  const result = await db.pmcDeveloper.deleteMany({
+    where: {
+      ...where,
+      invitations: { none: {} },
+      updatedAt: z
+        .string()
+        .datetime()
+        .transform((s) => new Date(s))
+        .optional()
+        .parse(req.body?.updatedAt),
+    },
+  });
+  if (!result.count)
+    throw new HttpError(
+      409,
+      "This developer has changed or is linked to a tender. Refresh the vault and check the record.",
+    );
+  res.sendStatus(204);
 };

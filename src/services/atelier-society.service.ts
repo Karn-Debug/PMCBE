@@ -1,3 +1,4 @@
+import { event, type Actor } from "./workspace.js";
 import { z } from "zod";
 import type { AtelierSociety } from "../generated/prisma/client.js";
 import { db } from "../config/database.js";
@@ -36,6 +37,32 @@ const area = z
     (v) => !v || (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0),
     "Enter a positive area.",
   );
+const person = z
+  .object({
+    name: short,
+    phone: z
+      .string()
+      .trim()
+      .regex(/^(?:[6-9]\d{9})?$/),
+  })
+  .refine((p) => !p.phone || !!p.name, "A phone number needs a name.");
+const committee = z.object({
+  secretary: person,
+  treasurer: person,
+  chairman: person,
+  coreMembers: z.array(person).max(500),
+});
+function committeeFields(c?: z.infer<typeof committee>) {
+  if (!c) return {};
+  const size = [c.secretary, c.treasurer, c.chairman, ...c.coreMembers].filter(
+    (p) => p.name,
+  ).length;
+  return {
+    secretaryName: c.secretary.name,
+    treasurerName: c.treasurer.name,
+    committeeSize: size ? String(size) : "",
+  };
+}
 const fields = z
   .object({
     societyName: short.min(3),
@@ -64,6 +91,8 @@ const fields = z
     architectName: short,
     locality: short,
     pmcManager: short,
+    committee,
+    managerId: short.min(1).nullable(),
     nextAction: z.string().max(8000),
     plotArea: area,
     societyRegistrationNumber: short,
@@ -147,10 +176,16 @@ export async function listSocieties(workspaceId: string) {
 export async function createSociety(workspaceId: string, input: unknown) {
   const data = newSocietyFields.parse(input);
   return present(
-    await db.atelierSociety.create({ data: { ...data, workspaceId } }),
+    await db.atelierSociety.create({
+      data: { ...data, ...committeeFields(data.committee), workspaceId },
+    }),
   );
 }
-export async function updateSocieties(workspaceId: string, input: unknown) {
+export async function updateSocieties(
+  workspaceId: string,
+  input: unknown,
+  actor?: Actor,
+) {
   const changes = z
     .array(z.object({ id: z.string(), updatedAt: z.iso.datetime(), fields }))
     .min(1)
@@ -161,16 +196,41 @@ export async function updateSocieties(workspaceId: string, input: unknown) {
     for (const change of [...changes].sort((a, b) =>
       a.id.localeCompare(b.id),
     )) {
+      const { managerId, pmcManager } = change.fields;
+      if (managerId) {
+        const manager = await tx.pmcEmployee.findFirst({
+          where: { workspaceId, id: managerId, active: true },
+        });
+        if (
+          !manager ||
+          (!manager.allSocieties && !manager.societyIds.includes(change.id))
+        )
+          throw new HttpError(
+            400,
+            "Select an active manager for this society.",
+          );
+        change.fields.pmcManager = manager.name;
+      } else if (pmcManager !== undefined) change.fields.managerId = null;
       const result = await tx.atelierSociety.updateManyAndReturn({
         where: {
           workspaceId,
           number: societyNumber(change.id),
           updatedAt: new Date(change.updatedAt),
         },
-        data: change.fields,
+        data: { ...change.fields, ...committeeFields(change.fields.committee) },
       });
       if (!result[0])
         throw new HttpError(409, "The society changed. Refresh before saving.");
+      if (actor)
+        await event(
+          tx,
+          actor,
+          change.id,
+          change.fields.committee
+            ? "Updated society and committee details"
+            : "Updated society details",
+          "/societies/" + change.id + "/overview",
+        );
       results.push(present(result[0]));
     }
     return results;
