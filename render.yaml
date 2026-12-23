@@ -20,6 +20,10 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      - key: AUTH_KEY
+        sync: false
+      - key: PMC_PORTAL_ORIGIN
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: BREVO_SENDER_EMAIL

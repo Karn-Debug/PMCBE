@@ -1045,6 +1045,7 @@ model PmcReset {
   attempts Int @default(0)
 }
 model PmcUser {
+  loginInvite PmcLoginInvite?
   employee PmcEmployee?
   role PmcAccountRole @default(pmc)
   reset PmcReset?
@@ -1582,4 +1583,32 @@ model PmcEvent {
   readAt DateTime?
   @@index([workspaceId,userId,createdAt])
   @@index([workspaceId,societyId,createdAt])
+}
+
+// Applications have no credentials or workspace until an administrator approves.
+// On approval the request ID becomes the owner ID.
+model PmcAccessRequest {
+  id String @id @default(cuid())
+  email String @unique
+  name String
+  companyName String
+  mobile String
+  address String
+  size String @default("")
+  gstin String @default("")
+  pan String @default("")
+  registrationNo String @default("")
+  reason String?
+  rejectedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([rejectedAt, createdAt])
+}
+
+model PmcLoginInvite {
+  userId String @id
+  user PmcUser @relation(fields:[userId], references:[id], onDelete:Cascade)
+  tokenHash String? @unique
+  expiresAt DateTime
+  sentAt DateTime?
 }

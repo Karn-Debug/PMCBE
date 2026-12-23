@@ -19,6 +19,7 @@ test("Local password recovery enforces attempt limits, consumes a challenge once
     password = randomUUID();
   const vars = {
     NODE_ENV: process.env.NODE_ENV,
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
     HOST: process.env.HOST,
     PMC_LOCAL_RESET_OTP: process.env.PMC_LOCAL_RESET_OTP,
   };
@@ -37,6 +38,7 @@ test("Local password recovery enforces attempt limits, consumes a challenge once
   try {
     Object.assign(process.env, {
       NODE_ENV: "development",
+      BREVO_API_KEY: "",
       HOST: "127.0.0.1",
       PMC_LOCAL_RESET_OTP: "123456",
     });

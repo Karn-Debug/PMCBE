@@ -23,48 +23,100 @@ const publicFields = {
   name: true,
   workspaceId: true,
 } as const;
+const credentials = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1).max(128),
+});
+const invalid = () => new HttpError(401, "Email or password is incorrect.");
 export async function login(req: Request, res: Response) {
-  const { cookie, options } = sessionCookie(req);
-  const input = z
-    .object({
-      email: z.email().toLowerCase(),
-      password: z.string().min(1).max(128),
-    })
-    .parse(req.body);
+  const { email, password } = credentials.parse(req.body);
   const user = await db.pmcUser.findUnique({
-    where: { email: input.email },
+    where: { email },
+    include: { loginInvite: true },
   });
   if (
     !user?.active ||
-    !(await bcrypt.compare(input.password, user.passwordHash))
+    (user.loginInvite && user.loginInvite.expiresAt <= new Date()) ||
+    !(await bcrypt.compare(password, user.passwordHash))
   )
-    throw new HttpError(401, "Email or password is incorrect.");
+    throw invalid();
+  await signIn(req, res, user);
+}
+export async function invitationLogin(req: Request, res: Response) {
+  const { email, token } = z
+    .object({
+      email: credentials.shape.email,
+      token: z.string().regex(/^[a-f0-9]{64}$/),
+    })
+    .parse(req.body);
+  const user = await db.pmcUser.findUnique({ where: { email } });
+  if (!user?.active) throw expired();
+  await signIn(req, res, user, hash(token));
+}
+const expired = () =>
+  new HttpError(
+    401,
+    "This link is invalid or expired. Use Forgot password to set a new password.",
+  );
+async function signIn(
+  req: Request,
+  res: Response,
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    workspaceId: string;
+    passwordHash: string;
+  },
+  inviteHash?: string,
+) {
+  const { cookie, options } = sessionCookie(req);
   const token = randomBytes(32).toString("hex");
-  await db.$transaction([
-    db.pmcSession.deleteMany({
+  const permissions = await access(user.id);
+  await db.$transaction(async (tx) => {
+    // A concurrent reset or deactivation must invalidate the pending sign-in.
+    const rows = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "PmcUser" WHERE id=${user.id} AND active=true AND "passwordHash"=${user.passwordHash} AND email=${user.email} FOR UPDATE`;
+    if (!rows.length) throw invalid();
+    if (inviteHash) {
+      const claimed = await tx.pmcLoginInvite.updateMany({
+        where: {
+          userId: user.id,
+          tokenHash: inviteHash,
+          expiresAt: { gt: new Date() },
+        },
+        data: { tokenHash: null },
+      });
+      if (!claimed.count) throw expired();
+    }
+    await tx.pmcSession.deleteMany({
       where: {
         OR: [
           { expiresAt: { lte: new Date() } },
           { id: hash(req.cookies[cookie] || "") },
         ],
       },
-    }),
-    db.pmcSession.create({
+    });
+    await tx.pmcSession.create({
       data: {
         id: hash(token),
         userId: user.id,
         expiresAt: new Date(Date.now() + options.maxAge),
       },
-    }),
-  ]);
-  res.cookie(cookie, token, options).json({
-    ...(await access(user.id)),
-    role: user.role,
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    workspaceId: user.workspaceId,
+    });
   });
+  res
+    .cookie(cookie, token, options)
+    .json({
+      ...permissions,
+      role: user.role,
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      workspaceId: user.workspaceId,
+    });
 }
 export async function authenticate(
   req: Request,

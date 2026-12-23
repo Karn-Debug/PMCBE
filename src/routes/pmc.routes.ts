@@ -1,3 +1,4 @@
+import accounts from "./pmc-accounts.routes.js";
 import { Router } from "express";
 import multer from "multer";
 import { HttpError } from "../utils/http-error.js";
@@ -17,6 +18,8 @@ const reportFile = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 4 * 1024 * 1024, fields: 0, files: 1 },
 }).single("file");
+router.use(accounts);
+router.post("/auth/invitation-login", loginLimit, auth.invitationLogin);
 router.post("/auth/login", loginLimit, auth.login);
 router.post("/auth/forgot-password", resetLimit, beginReset);
 router.post("/auth/reset-password", resetLimit, finishReset);

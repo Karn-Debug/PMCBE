@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { send, mailReady } from "../services/workspace-mail.js";
+import { sendCode } from "../services/account-mail.js";
+import { mailReady } from "../services/workspace-mail.js";
 import { randomBytes, randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -25,41 +26,30 @@ function localResetCode() {
   return otp;
 }
 export async function beginReset(req: Request, res: Response) {
-  const local =
-    process.env.NODE_ENV === "development" &&
-    ["localhost", "127.0.0.1"].includes(
-      new URL(process.env.DATABASE_URL!).hostname,
-    );
-  const code =
-    !local && mailReady()
-      ? String(randomInt(100000, 1000000))
-      : localResetCode();
+  const deliver = mailReady();
+  const code = deliver ? String(randomInt(100000, 1000000)) : localResetCode();
   const email = z.email().toLowerCase().parse(req.body?.email);
-  const user = await db.pmcUser.findFirst({
-    where: { email, active: true },
-    select: { id: true },
-  });
   const challenge = randomBytes(32).toString("hex");
-  if (user) {
+  const issued = await db.$transaction(async (tx) => {
+    // Serialize issuance with email changes and deactivation so a code sent
+    // to the old mailbox cannot reset the new owner's credentials.
+    const [user] = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "PmcUser" WHERE email=${email} AND active=true FOR UPDATE`;
+    if (!user) return false;
     const data = {
       tokenHash: hash(challenge) + "." + hash(challenge + ":" + code),
       expiresAt: new Date(Date.now() + 10 * 60_000),
       attempts: 0,
     };
-    await db.pmcReset.upsert({
+    await tx.pmcReset.upsert({
       where: { userId: user.id },
       create: { userId: user.id, ...data },
       update: data,
     });
-    if (!local)
-      await send(
-        email,
-        "Stallion PMC verification code",
-        "<p>Use this verification code within 10 minutes.</p><h2>" +
-          code +
-          "</h2>",
-      );
-  }
+    return true;
+  });
+  if (issued && deliver) await sendCode(email, code);
   res.json({ challenge });
 }
 export async function finishReset(req: Request, res: Response) {
@@ -99,6 +89,7 @@ export async function finishReset(req: Request, res: Response) {
         where: { id: entry.userId },
         data: { passwordHash },
       });
+      await tx.pmcLoginInvite.deleteMany({ where: { userId: entry.userId } });
       await tx.pmcSession.deleteMany({ where: { userId: entry.userId } });
       return true;
     });

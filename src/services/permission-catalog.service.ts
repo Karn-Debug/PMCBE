@@ -20,8 +20,11 @@ const masterFields = z
   })
   .strict();
 
-export async function seedCatalogue(workspaceId: string) {
-  await db.pmcPermissionMaster.createMany({
+export async function seedCatalogue(
+  workspaceId: string,
+  client: Pick<typeof db, "pmcPermissionMaster"> = db,
+) {
+  await client.pmcPermissionMaster.createMany({
     data: catalogue.map((row) => ({
       ...row,
       workspaceId,
