@@ -21,9 +21,9 @@ import {
 export async function portfolio(_req: Request, res: Response) {
   res.json(
     await registerLists(
-      res.locals.atelier.workspaceId,
+      res.locals.pmc.workspaceId,
       undefined,
-      res.locals.atelier,
+      res.locals.pmc,
     ),
   );
 }
@@ -171,7 +171,7 @@ export async function saveDocument(req: Request, res: Response) {
     ? { filename: upload.name, bytes: upload.bytes }
     : undefined;
   const data = { ...row, status: documentStatus[row.status] };
-  const actor = res.locals.atelier.name;
+  const actor = res.locals.pmc.name;
   if (req.method === "POST") {
     if (!file) throw new HttpError(400, "Choose the document to upload.");
     const record = await db.pmcDocument.create({
@@ -281,7 +281,7 @@ export async function removePremises(req: Request, res: Response) {
     });
     await tx.pmcRegisterImport.deleteMany({
       where: {
-        workspaceId: res.locals.atelier.workspaceId,
+        workspaceId: res.locals.pmc.workspaceId,
         scope: "premises/" + res.locals.societyNumber,
       },
     });

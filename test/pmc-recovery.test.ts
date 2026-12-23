@@ -40,7 +40,7 @@ test("Local password recovery enforces attempt limits, consumes a challenge once
       HOST: "127.0.0.1",
       PMC_LOCAL_RESET_OTP: "123456",
     });
-    await db.atelierWorkspace.create({
+    await db.pmcWorkspace.create({
       data: {
         id: workspaceId,
         users: {
@@ -84,8 +84,8 @@ test("Local password recovery enforces attempt limits, consumes a challenge once
       .send({ email })
       .expect(503);
   } finally {
-    await db.atelierUser.deleteMany({ where: { workspaceId } });
-    await db.atelierWorkspace.deleteMany({ where: { id: workspaceId } });
+    await db.pmcUser.deleteMany({ where: { workspaceId } });
+    await db.pmcWorkspace.deleteMany({ where: { id: workspaceId } });
     await db.$disconnect();
     for (const [k, v] of Object.entries(vars)) {
       if (v === undefined) delete process.env[k];

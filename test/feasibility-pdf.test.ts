@@ -6,7 +6,7 @@ import { importFeasibilityPdf } from "../src/services/feasibility-pdf.service.js
 import {
   exportSpreadsheet,
   type WorkbookData,
-} from "../src/services/atelier-spreadsheet.service.js";
+} from "../src/services/pmc-spreadsheet.service.js";
 
 test("PDF pages, typed numbers, text and blank cells survive the JSON and Excel round trip", async (t) => {
   const doc = await PDFDocument.create();

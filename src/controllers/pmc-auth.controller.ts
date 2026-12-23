@@ -31,7 +31,7 @@ export async function login(req: Request, res: Response) {
       password: z.string().min(1).max(128),
     })
     .parse(req.body);
-  const user = await db.atelierUser.findUnique({
+  const user = await db.pmcUser.findUnique({
     where: { email: input.email },
   });
   if (
@@ -41,7 +41,7 @@ export async function login(req: Request, res: Response) {
     throw new HttpError(401, "Email or password is incorrect.");
   const token = randomBytes(32).toString("hex");
   await db.$transaction([
-    db.atelierSession.deleteMany({
+    db.pmcSession.deleteMany({
       where: {
         OR: [
           { expiresAt: { lte: new Date() } },
@@ -49,7 +49,7 @@ export async function login(req: Request, res: Response) {
         ],
       },
     }),
-    db.atelierSession.create({
+    db.pmcSession.create({
       data: {
         id: hash(token),
         userId: user.id,
@@ -75,7 +75,7 @@ export async function authenticate(
   const token = req.cookies[cookie];
   if (typeof token !== "string")
     throw new HttpError(401, "Sign in to continue.");
-  const session = await db.atelierSession.findFirst({
+  const session = await db.pmcSession.findFirst({
     where: {
       id: hash(token),
       expiresAt: { gt: new Date() },
@@ -85,13 +85,13 @@ export async function authenticate(
   });
   if (!session)
     throw new HttpError(401, "Your session has expired. Sign in again.");
-  res.locals.atelier = session.user;
+  res.locals.pmc = session.user;
   next();
 }
 export async function logout(req: Request, res: Response) {
   const { cookie, options } = sessionCookie(req);
   if (req.cookies[cookie])
-    await db.atelierSession.deleteMany({
+    await db.pmcSession.deleteMany({
       where: { id: hash(req.cookies[cookie]) },
     });
   res

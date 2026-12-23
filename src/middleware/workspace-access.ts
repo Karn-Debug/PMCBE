@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
 import { canSee, type Actor } from "../services/workspace.js";
-import { societyRef } from "../services/atelier-society.service.js";
+import { societyRef } from "../services/pmc-society.service.js";
 import { modules } from "../routes/profile.routes.js";
 export async function access(id: string) {
   const employee = await db.pmcEmployee.findUnique({
@@ -28,7 +28,7 @@ export async function access(id: string) {
   };
 }
 export const guard: RequestHandler = async (req, res, next) => {
-  const actor: Actor = res.locals.atelier;
+  const actor: Actor = res.locals.pmc;
   Object.assign(actor, await access(actor.id));
   if (!actor.employeeId) return next();
   const has = (key: string) => actor.modules!.includes(key);

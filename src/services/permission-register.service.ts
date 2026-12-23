@@ -23,7 +23,7 @@ const heads = [
 type Tx = Prisma.TransactionClient;
 type Actor = { workspaceId: string; id: string; name: string };
 export async function lockSociety(tx: Tx, number: number) {
-  await tx.$queryRaw`SELECT number FROM "AtelierSociety" WHERE number = ${number} FOR UPDATE`;
+  await tx.$queryRaw`SELECT number FROM "PmcSociety" WHERE number = ${number} FOR UPDATE`;
 }
 export async function setupPermissions(societyNumber: number) {
   await db.$transaction(async (tx) => {
@@ -146,7 +146,7 @@ export async function getRegister(
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       include: entries,
     }),
-    db.atelierUser.findMany({
+    db.pmcUser.findMany({
       where: { workspaceId, active: true },
       select: { id: true, name: true, role: true },
       orderBy: { name: "asc" },
@@ -383,7 +383,7 @@ async function persistEntry(
   ];
   if (
     people.length !==
-    (await tx.atelierUser.count({
+    (await tx.pmcUser.count({
       where: {
         id: { in: people },
         workspaceId: actor.workspaceId,

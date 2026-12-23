@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { WorkbookData } from "./atelier-spreadsheet.service.js";
+import type { WorkbookData } from "./pmc-spreadsheet.service.js";
 import type {
   FeasibilityReport,
   ReportSection,

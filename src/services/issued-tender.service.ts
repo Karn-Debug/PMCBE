@@ -1,4 +1,4 @@
-import { societyRef } from "./atelier-society.service.js";
+import { societyRef } from "./pmc-society.service.js";
 import type { TenderForm } from "./procurement-form.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
@@ -13,7 +13,7 @@ export const tenderSociety = {
   ctsNumber: true,
   csNumber: true,
 } as const;
-type Society = Prisma.AtelierSocietyGetPayload<{
+type Society = Prisma.PmcSocietyGetPayload<{
   select: typeof tenderSociety;
 }>;
 

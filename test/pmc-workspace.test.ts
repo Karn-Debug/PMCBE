@@ -25,7 +25,7 @@ test("PMC workspace workflows", async (t) => {
     GOOGLE_MAPS_API_KEY: "",
     PMC_AADHAAR_KEY: Buffer.alloc(32, 4).toString("base64"),
   });
-  await db.atelierWorkspace.create({
+  await db.pmcWorkspace.create({
     data: {
       id: workspaceId,
       users: {
@@ -39,9 +39,9 @@ test("PMC workspace workflows", async (t) => {
   });
   t.after(async () => {
     process.env = env;
-    await db.atelierSociety.deleteMany({ where: { workspaceId } });
-    await db.atelierUser.deleteMany({ where: { workspaceId } });
-    await db.atelierWorkspace.delete({ where: { id: workspaceId } });
+    await db.pmcSociety.deleteMany({ where: { workspaceId } });
+    await db.pmcUser.deleteMany({ where: { workspaceId } });
+    await db.pmcWorkspace.delete({ where: { id: workspaceId } });
     await db.$disconnect();
   });
   await client
@@ -311,7 +311,7 @@ test("PMC workspace workflows", async (t) => {
       let emp = (await client.post(employees).send(form).expect(201)).body;
       await client.post(employees).send(form).expect(409);
       const staff = request.agent(app);
-      await db.atelierUser.update({
+      await db.pmcUser.update({
         where: { id: emp.userId },
         data: { passwordHash: await bcrypt.hash(password, 4) },
       });

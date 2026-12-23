@@ -3,7 +3,7 @@ import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
 import { requestReportJson } from "./openai-report.service.js";
 import { HttpError } from "../utils/http-error.js";
-import { importSpreadsheet } from "./atelier-spreadsheet.service.js";
+import { importSpreadsheet } from "./pmc-spreadsheet.service.js";
 
 const cellSchema = z.union([
   z.string(),

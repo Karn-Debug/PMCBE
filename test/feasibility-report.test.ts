@@ -4,7 +4,7 @@ import ExcelJS from "exceljs";
 import {
   importSpreadsheet,
   type WorkbookData,
-} from "../src/services/atelier-spreadsheet.service.js";
+} from "../src/services/pmc-spreadsheet.service.js";
 import { buildFeasibilityReport } from "../src/services/feasibility-report.service.js";
 import { prepareReadingView } from "../src/services/feasibility-reading-view.js";
 

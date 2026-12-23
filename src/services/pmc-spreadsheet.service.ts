@@ -8,7 +8,7 @@ import {
   readWorkbook,
   type Statement,
   type ReportMeta,
-} from "./atelier-workbook.service.js";
+} from "./pmc-workbook.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
 type Cell = {

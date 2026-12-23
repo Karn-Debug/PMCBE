@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import request from "supertest";
 import { app } from "../src/app.js";
 import { db } from "../src/config/database.js";
-import { societyRef } from "../src/services/atelier-society.service.js";
+import { societyRef } from "../src/services/pmc-society.service.js";
 
 test("a society links a citizen-search match and reads its saved proposal within its workspace", async (t) => {
   if (
@@ -18,20 +18,20 @@ test("a society links a citizen-search match and reads its saved proposal within
     other = randomUUID();
   const email = workspaceId + "@example.test",
     password = randomUUID();
-  await db.atelierWorkspace.createMany({
+  await db.pmcWorkspace.createMany({
     data: [{ id: workspaceId }, { id: other }],
   });
   t.after(async () => {
-    await db.atelierSociety.deleteMany({
+    await db.pmcSociety.deleteMany({
       where: { workspaceId: { in: [workspaceId, other] } },
     });
-    await db.atelierUser.deleteMany({ where: { workspaceId } });
-    await db.atelierWorkspace.deleteMany({
+    await db.pmcUser.deleteMany({ where: { workspaceId } });
+    await db.pmcWorkspace.deleteMany({
       where: { id: { in: [workspaceId, other] } },
     });
     await db.$disconnect();
   });
-  await db.atelierUser.create({
+  await db.pmcUser.create({
     data: {
       workspaceId,
       email,
@@ -39,10 +39,10 @@ test("a society links a citizen-search match and reads its saved proposal within
       passwordHash: await bcrypt.hash(password, 4),
     },
   });
-  const society = await db.atelierSociety.create({
+  const society = await db.pmcSociety.create({
     data: { workspaceId, societyName: "Test society", ctsNumber: "762" },
   });
-  const foreign = await db.atelierSociety.create({
+  const foreign = await db.pmcSociety.create({
     data: { workspaceId: other, societyName: "Other society" },
   });
   const base = "/api/pmc/societies";

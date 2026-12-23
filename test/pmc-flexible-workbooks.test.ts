@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { writeWorkbook } from "../src/services/atelier-workbook.service.js";
+import { writeWorkbook } from "../src/services/pmc-workbook.service.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import ExcelJS from "exceljs";
@@ -8,7 +8,7 @@ import {
   exportSpreadsheet,
   importSpreadsheet,
   type WorkbookData,
-} from "../src/services/atelier-spreadsheet.service.js";
+} from "../src/services/pmc-spreadsheet.service.js";
 
 for (const bookType of ["xlsx", "xlsm", "xlsb", "biff8", "biff5"] as const) {
   test(

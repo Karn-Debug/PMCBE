@@ -50,7 +50,7 @@ router
     "/tenders/:id/invitations/:invitationId/resend",
     c.manager,
     async (req, res) => {
-      const { workspaceId } = res.locals.atelier;
+      const { workspaceId } = res.locals.pmc;
       await service.resend(
         workspaceId,
         req.params.id,

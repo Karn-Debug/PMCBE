@@ -8,7 +8,7 @@ import {
   findSociety,
   societyNumber,
   updateSocieties,
-} from "../services/atelier-society.service.js";
+} from "../services/pmc-society.service.js";
 import {
   write,
   event,
@@ -41,9 +41,9 @@ router.put("/societies/:id/committee", async (req, res) => {
     })
     .parse(req.body);
   const [saved] = await updateSocieties(
-    res.locals.atelier.workspaceId,
+    res.locals.pmc.workspaceId,
     [{ id: req.params.id, fields: { committee }, updatedAt }],
-    res.locals.atelier,
+    res.locals.pmc,
   );
   res.json(saved);
 });
@@ -92,7 +92,7 @@ const htmlOptions: sanitize.IOptions = {
   },
 };
 const handleTerms: RequestHandler = async (req, res) => {
-  const actor: Actor = res.locals.atelier,
+  const actor: Actor = res.locals.pmc,
     workspaceId = actor.workspaceId,
     scope = String(req.params.id || "standard");
   if (scope !== "standard")
@@ -185,7 +185,7 @@ const payment = z.object({
 const base = "/societies/:id/fees";
 router.get(base, async (req, res) => {
   const { number } = await findSociety(
-    res.locals.atelier.workspaceId,
+    res.locals.pmc.workspaceId,
     societyNumber(req.params.id),
   );
   const f = await db.pmcFeeRecord.findUnique({
@@ -196,12 +196,12 @@ router.get(base, async (req, res) => {
 type Action = "structure" | "invoice" | "cancel" | "pay" | "remove" | "restore";
 function change(action: Action): RequestHandler {
   return async (req, res) => {
-    const actor: Actor = res.locals.atelier,
+    const actor: Actor = res.locals.pmc,
       id = String(req.params.id),
       number = societyNumber(id),
       body = req.body ?? {};
     const saved = await write(async (tx) => {
-      const society = await tx.atelierSociety.findFirstOrThrow({
+      const society = await tx.pmcSociety.findFirstOrThrow({
         where: { number, workspaceId: actor.workspaceId },
         select: { fees: true },
       });

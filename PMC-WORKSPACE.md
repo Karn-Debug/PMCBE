@@ -1,5 +1,26 @@
 # PMC workspace integration
 
+## Database names and release compatibility
+
+The six portal tables are now PmcWorkspace, PmcUser, PmcSession, PmcReset, PmcSociety and PmcRevision. Migration `20261223000100_pmc_names` renames the existing PostgreSQL objects, including enums, constraints, indexes and the society number sequence. The table identifiers, foreign keys, session hashes, stable workspace IDs, source JSON and uploaded bytes stay in place.
+
+Fresh installations use Prisma migrations in their original order. Keep applied migration directories and SQL unchanged. Changing an old directory changes the identity Prisma uses to track it. The HTTP compatibility prefix and cookie remain available for existing clients.
+
+The hosted database supports a rolling release. The previous server still uses six writable views of the same tables and five enum domains. The bid notification query also needs an equality operator for its old account role parameter. These objects hold no independent business data. The verified migration uses a transaction with a table lock, row digests, foreign key and sequence checks, and the Prisma migration checksum. It rolls back by default. Do not run the rename twice.
+
+After every server and job uses the updated Prisma client, verify both API prefixes, login, society reads, feasibility and signed bids. Then run `scripts/migrations/finish-rolling-release.sql` on the hosted database to retire the old SQL aliases. Keep them until old deployments are drained and rollback is no longer needed. The script does not drop tables.
+
+### Table usage reviewed
+
+| Data | Why it stays |
+| --- | --- |
+| Organisation, user, session, project, audit and entity records | Existing authentication, team, project and record APIs |
+| ProjectCoordinator, TenderTerm and TenderUnitType | Project edits and the dynamic tender child mappings still read and write these even when empty |
+| TenderSetup and its children | Existing tender setup routes and templates |
+| PmcMember, PmcMemberFile, PmcDecision, PmcMeetingFile and PmcRegisterImport | Premises, documents, decisions and import deduplication |
+| PmcPermissionEntry, PmcPermissionFile and PmcCitizenSnapshot | Saved permission hierarchies, attachments and MCGM records |
+| PmcFirm, PmcTerms, PmcEmployee, PmcTeamTopic, PmcTeamTask, PmcEvent, PmcFeeRecord and PmcSharedFile | Workspace modules, billing and notifications |
+
 ## Rollout
 
 The Next.js app sends requests to `/api/pmc` using its existing session cookie. The frontend backend selector stays in `constants/api.mjs`. Release the API before switching the frontend.

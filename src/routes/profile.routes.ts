@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma, type PmcEmployee } from "../generated/prisma/client.js";
 import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
-import { societyNumber } from "../services/atelier-society.service.js";
+import { societyNumber } from "../services/pmc-society.service.js";
 import {
   write,
   checkVersion,
@@ -46,12 +46,12 @@ const firm = z.object({
 });
 router.get("/profile/firm", async (req, res) => {
   const f = await db.pmcFirm.findUnique({
-    where: { workspaceId: res.locals.atelier.workspaceId },
+    where: { workspaceId: res.locals.pmc.workspaceId },
   });
   res.json(f ? { ...(f.details as object), updatedAt: f.updatedAt } : null);
 });
 router.put("/profile/firm", async (req, res) => {
-  const actor: Actor = res.locals.atelier,
+  const actor: Actor = res.locals.pmc,
     workspaceId = actor.workspaceId;
   const { logoFileId, ...details } = firm.parse(req.body);
   res.json(
@@ -137,7 +137,7 @@ async function present(tx: Tx, workspaceId: string, rows: PmcEmployee[]) {
   );
 }
 router.get("/employees", async (req, res) => {
-  const { workspaceId } = res.locals.atelier;
+  const { workspaceId } = res.locals.pmc;
   res.json(
     await present(
       db,
@@ -150,7 +150,7 @@ router.get("/employees", async (req, res) => {
   );
 });
 router.get("/directory", async (req, res) => {
-  const { workspaceId } = res.locals.atelier;
+  const { workspaceId } = res.locals.pmc;
   res.json(
     await db.pmcEmployee.findMany({
       where: { workspaceId, active: true, deleted: { equals: Prisma.DbNull } },
@@ -166,7 +166,7 @@ router.get("/directory", async (req, res) => {
   );
 });
 const save: RequestHandler = async (req, res) => {
-  const actor: Actor = res.locals.atelier,
+  const actor: Actor = res.locals.pmc,
     workspaceId = actor.workspaceId,
     id = String(req.params.employeeId || ""),
     input = req.body ?? {};
@@ -189,7 +189,7 @@ const save: RequestHandler = async (req, res) => {
     });
     if (
       data.societyIds.length !==
-      (await tx.atelierSociety.count({
+      (await tx.pmcSociety.count({
         where: {
           workspaceId,
           number: { in: data.societyIds.map(societyNumber) },
@@ -226,16 +226,16 @@ const save: RequestHandler = async (req, res) => {
       const passwordHash = "!" + randomBytes(32).toString("hex");
       if (userId) {
         if (changed || !values.active) {
-          await tx.atelierSession.deleteMany({ where: { userId } });
-          await tx.atelierReset.deleteMany({ where: { userId } });
+          await tx.pmcSession.deleteMany({ where: { userId } });
+          await tx.pmcReset.deleteMany({ where: { userId } });
         }
-        await tx.atelierUser.update({
+        await tx.pmcUser.update({
           where: { id: userId, workspaceId },
           data: { ...values, ...(changed ? { passwordHash } : {}) },
         });
       } else
         userId = (
-          await tx.atelierUser.create({
+          await tx.pmcUser.create({
             data: { ...values, workspaceId, passwordHash },
           })
         ).id;
@@ -274,7 +274,7 @@ const save: RequestHandler = async (req, res) => {
       true,
     );
     if (old && old.name !== row.name)
-      await tx.atelierSociety.updateMany({
+      await tx.pmcSociety.updateMany({
         where: { workspaceId, managerId: id },
         data: { pmcManager: row.name },
       });

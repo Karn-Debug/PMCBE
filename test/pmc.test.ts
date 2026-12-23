@@ -10,7 +10,7 @@ import {
   layouts,
   writeWorkbook,
   readWorkbook,
-} from "../src/services/atelier-workbook.service.js";
+} from "../src/services/pmc-workbook.service.js";
 
 async function filled(bytes: Buffer, value: number) {
   const book = new ExcelJS.Workbook();
@@ -74,12 +74,12 @@ test("Portal sessions, society edits, independent histories and latest download"
   const workspaceId = randomUUID(),
     otherWorkspace = randomUUID(),
     password = randomUUID();
-  await db.atelierWorkspace.createMany({
+  await db.pmcWorkspace.createMany({
     data: [{ id: workspaceId }, { id: otherWorkspace }],
   });
   try {
     const email = workspaceId + "@example.test";
-    await db.atelierUser.create({
+    await db.pmcUser.create({
       data: {
         name: "Integration",
         workspaceId,
@@ -110,7 +110,7 @@ test("Portal sessions, society edits, independent histories and latest download"
       .expect(201);
     assert.equal(s.city, "Pune");
     assert.equal(s.numberOfUnits, 0);
-    const foreign = await db.atelierSociety.create({
+    const foreign = await db.pmcSociety.create({
       data: { workspaceId: otherWorkspace, societyName: "Other" },
     });
     const inaccessible =
@@ -185,14 +185,14 @@ test("Portal sessions, society edits, independent histories and latest download"
     await browser.post(base + "/auth/logout").expect(204);
     await browser.get(base + "/auth/me").expect(401);
   } finally {
-    await db.atelierRevision.deleteMany({
+    await db.pmcRevision.deleteMany({
       where: { society: { workspaceId } },
     });
-    await db.atelierSociety.deleteMany({
+    await db.pmcSociety.deleteMany({
       where: { workspaceId: { in: [workspaceId, otherWorkspace] } },
     });
-    await db.atelierUser.deleteMany({ where: { workspaceId } });
-    await db.atelierWorkspace.deleteMany({
+    await db.pmcUser.deleteMany({ where: { workspaceId } });
+    await db.pmcWorkspace.deleteMany({
       where: { id: { in: [workspaceId, otherWorkspace] } },
     });
     await db.$disconnect();

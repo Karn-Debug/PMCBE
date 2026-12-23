@@ -6,7 +6,7 @@ import {
   presentPremises,
 } from "../services/society-register.service.js";
 import { validatedFile, write, event } from "../services/workspace.js";
-import { societyRef } from "../services/atelier-society.service.js";
+import { societyRef } from "../services/pmc-society.service.js";
 import { seal, isAadhaarNumber } from "../utils/aadhaar.js";
 const where = (req: Request, res: Response) => ({
   id: String(req.params.recordId),
@@ -76,7 +76,7 @@ export async function saveMember(req: Request, res: Response) {
     const ref = societyRef(key.societyNumber);
     await event(
       tx,
-      res.locals.atelier,
+      res.locals.pmc,
       ref,
       "Updated member register",
       "/societies/" + ref + "/members",

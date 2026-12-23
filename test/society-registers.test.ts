@@ -19,20 +19,20 @@ test("Society and premises imports, files and decisions persist within the signe
     other = randomUUID(),
     password = randomUUID(),
     email = workspaceId + "@example.test";
-  await db.atelierWorkspace.createMany({
+  await db.pmcWorkspace.createMany({
     data: [{ id: workspaceId }, { id: other }],
   });
   t.after(async () => {
-    await db.atelierSociety.deleteMany({
+    await db.pmcSociety.deleteMany({
       where: { workspaceId: { in: [workspaceId, other] } },
     });
-    await db.atelierUser.deleteMany({ where: { workspaceId } });
-    await db.atelierWorkspace.deleteMany({
+    await db.pmcUser.deleteMany({ where: { workspaceId } });
+    await db.pmcWorkspace.deleteMany({
       where: { id: { in: [workspaceId, other] } },
     });
     await db.$disconnect();
   });
-  const user = await db.atelierUser.create({
+  const user = await db.pmcUser.create({
     data: {
       workspaceId,
       email,
@@ -40,7 +40,7 @@ test("Society and premises imports, files and decisions persist within the signe
       passwordHash: await bcrypt.hash(password, 4),
     },
   });
-  const foreign = await db.atelierSociety.create({
+  const foreign = await db.pmcSociety.create({
     data: { workspaceId: other, societyName: "Other society" },
   });
   const api = "/api/pmc",

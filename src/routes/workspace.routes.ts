@@ -16,7 +16,7 @@ import {
   societyNumber,
   findSociety,
   societyRef,
-} from "../services/atelier-society.service.js";
+} from "../services/pmc-society.service.js";
 import teamspace from "./teamspace.routes.js";
 import profile from "./profile.routes.js";
 import contract from "./contract.routes.js";
@@ -48,7 +48,7 @@ function rights(a: Actor, purpose: string) {
     throw new HttpError(403, "File access denied.");
 }
 router.post("/files", parse, async (req, res) => {
-  const actor: Actor = res.locals.atelier,
+  const actor: Actor = res.locals.pmc,
     workspaceId = actor.workspaceId;
   const purpose = z
     .enum(["task", "payment", "logo", "signature", "photo"])
@@ -75,7 +75,7 @@ router.post("/files", parse, async (req, res) => {
   res.status(201).json({ ...f, url: "/api/pmc/files/" + f.id });
 });
 const file: RequestHandler = async (req, res) => {
-  const actor: Actor = res.locals.atelier,
+  const actor: Actor = res.locals.pmc,
     id = String(req.params.fileId),
     workspaceId = actor.workspaceId;
   const f = await db.pmcSharedFile.findFirstOrThrow({
@@ -165,7 +165,7 @@ async function dueReminders(actor: Actor) {
   }));
 }
 router.get("/notifications", async (_req, res) => {
-  const actor: Actor = res.locals.atelier;
+  const actor: Actor = res.locals.pmc;
   const scope = { workspaceId: actor.workspaceId, userId: actor.id };
   const [reminders, events] = await Promise.all([
     dueReminders(actor),
@@ -194,7 +194,7 @@ router.get("/notifications", async (_req, res) => {
   ]);
 });
 router.post("/notifications/read", async (req, res) => {
-  const actor: Actor = res.locals.atelier;
+  const actor: Actor = res.locals.pmc;
   const ids = z.array(z.string()).max(200).parse(req.body?.ids);
   const readAt = new Date();
   if (ids.some((id) => id.startsWith("due:"))) {
@@ -216,7 +216,7 @@ router.post("/notifications/read", async (req, res) => {
   res.sendStatus(204);
 });
 router.get("/societies/:id/activity", async (req, res) => {
-  const { workspaceId } = res.locals.atelier,
+  const { workspaceId } = res.locals.pmc,
     societyId = String(req.params.id);
   await findSociety(workspaceId, societyNumber(societyId));
   res.json(
@@ -232,7 +232,7 @@ router.use(
   rateLimit({
     windowMs: 60000,
     limit: 60,
-    keyGenerator: (_req, res) => res.locals.atelier.id,
+    keyGenerator: (_req, res) => res.locals.pmc.id,
     message: { error: "Try again in a minute." },
   }),
 );

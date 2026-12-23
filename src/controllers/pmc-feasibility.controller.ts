@@ -6,8 +6,8 @@ import {
   findSociety,
   societyNumber,
   societyRef,
-} from "../services/atelier-society.service.js";
-import { writeWorkbook } from "../services/atelier-workbook.service.js";
+} from "../services/pmc-society.service.js";
+import { writeWorkbook } from "../services/pmc-workbook.service.js";
 import { importFeasibilityPdf } from "../services/feasibility-pdf.service.js";
 import {
   buildFeasibilityReport,
@@ -19,7 +19,7 @@ import {
   importSpreadsheet,
   exportSpreadsheet,
   type StoredStatement,
-} from "../services/atelier-spreadsheet.service.js";
+} from "../services/pmc-spreadsheet.service.js";
 const metadata = {
   id: true,
   version: true,
@@ -36,11 +36,11 @@ const statuses = {
   Superseded: "SUPERSEDED",
 } as const;
 const society = (req: Request, res: Response) =>
-  findSociety(res.locals.atelier.workspaceId, societyNumber(req.params.id));
+  findSociety(res.locals.pmc.workspaceId, societyNumber(req.params.id));
 export async function list(req: Request, res: Response) {
   const row = await society(req, res);
   res.json(
-    await db.atelierRevision.findMany({
+    await db.pmcRevision.findMany({
       where: { societyNumber: row.number },
       select: metadata,
       orderBy: { version: "desc" },
@@ -49,7 +49,7 @@ export async function list(req: Request, res: Response) {
 }
 export async function get(req: Request, res: Response) {
   const row = await society(req, res);
-  const revision = await db.atelierRevision.findFirst({
+  const revision = await db.pmcRevision.findFirst({
     where: { societyNumber: row.number, id: String(req.params.revision) },
     select: { ...metadata, statement: true },
   });
@@ -98,14 +98,14 @@ export async function upload(req: Request, res: Response) {
     // A revision is independent of edits to society details. Leave their version unchanged.
     const [{ revisionCount }] = await tx.$queryRaw<
       { revisionCount: number }[]
-    >`UPDATE "AtelierSociety" SET "revisionCount"="revisionCount"+1 WHERE "number"=${row.number} RETURNING "revisionCount"`;
-    return tx.atelierRevision.create({
+    >`UPDATE "PmcSociety" SET "revisionCount"="revisionCount"+1 WHERE "number"=${row.number} RETURNING "revisionCount"`;
+    return tx.pmcRevision.create({
       data: {
         societyNumber: row.number,
-        uploadedById: res.locals.atelier.id,
+        uploadedById: res.locals.pmc.id,
         version: revisionCount,
         filename: originalname.slice(0, 255),
-        consultant: meta.consultant || res.locals.atelier.name,
+        consultant: meta.consultant || res.locals.pmc.name,
         preparedDate: new Date(meta.preparedDate),
         status: statuses[meta.status],
         remarks: meta.remarks,
@@ -118,7 +118,7 @@ export async function upload(req: Request, res: Response) {
 }
 export async function download(req: Request, res: Response) {
   const row = await society(req, res);
-  const latest = await db.atelierRevision.findFirst({
+  const latest = await db.pmcRevision.findFirst({
     where: { societyNumber: row.number },
     orderBy: { version: "desc" },
   });
@@ -166,7 +166,7 @@ export async function remarks(req: Request, res: Response) {
   const body = z
     .object({ remarks: z.string().max(8000), previous: z.string().max(8000) })
     .parse(req.body);
-  const result = await db.atelierRevision.updateMany({
+  const result = await db.pmcRevision.updateMany({
     where: {
       societyNumber: row.number,
       id: String(req.params.revision),

@@ -989,7 +989,7 @@ model TenderSetupRow {
   @@unique([setupId, sectionId, position])
 }
 
-enum AtelierStage {
+enum PmcStage {
   SOCIETY_ENQUIRY @map("Society Enquiry")
   PMC_APPOINTMENT @map("PMC Appointment")
   DOCUMENT_COLLECTION_AND_SURVEYS @map("Document Collection & Surveys")
@@ -1002,22 +1002,22 @@ enum AtelierStage {
   CONSTRUCTION_MONITORING @map("Construction Monitoring")
   OC_AND_HANDOVER @map("OC & Handover")
 }
-enum AtelierEngagement {
+enum PmcEngagement {
   ACTIVE @map("Active")
   PROSPECTIVE @map("Prospective")
   ON_HOLD @map("On hold")
   COMPLETED @map("Completed")
 }
-enum AtelierProjectStatus {
+enum PmcProjectStatus {
   Active
   Inactive
 }
-enum AtelierReview {
+enum PmcReview {
   PENDING_REVIEW
   REVIEWED
   SUPERSEDED
 }
-model AtelierWorkspace {
+model PmcWorkspace {
   firm PmcFirm?
   terms PmcTerms[]
   employees PmcEmployee[]
@@ -1029,47 +1029,47 @@ model AtelierWorkspace {
   permissionMasters PmcPermissionMaster[]
   id String @id
   registerImports PmcRegisterImport[]
-  users AtelierUser[]
-  societies AtelierSociety[]
+  users PmcUser[]
+  societies PmcSociety[]
 }
-enum AtelierAccountRole {
+enum PmcAccountRole {
   pmc
   liaisoner
   designer
 }
-model AtelierReset {
+model PmcReset {
   tokenHash String @id
   userId String @unique
-  user AtelierUser @relation(fields:[userId],references:[id],onDelete:Cascade)
+  user PmcUser @relation(fields:[userId],references:[id],onDelete:Cascade)
   expiresAt DateTime
   attempts Int @default(0)
 }
-model AtelierUser {
+model PmcUser {
   employee PmcEmployee?
-  role AtelierAccountRole @default(pmc)
-  reset AtelierReset?
+  role PmcAccountRole @default(pmc)
+  reset PmcReset?
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields: [workspaceId], references: [id])
+  workspace PmcWorkspace @relation(fields: [workspaceId], references: [id])
   email String @unique
   name String
   passwordHash String
   active Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  sessions AtelierSession[]
-  revisions AtelierRevision[]
+  sessions PmcSession[]
+  revisions PmcRevision[]
 }
-model AtelierSession {
+model PmcSession {
   id String @id
   userId String
-  user AtelierUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user PmcUser @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
   @@index([userId])
   @@index([expiresAt])
 }
-model AtelierSociety {
+model PmcSociety {
   committee Json?
   managerId String?
   fees PmcFeeRecord?
@@ -1083,12 +1083,12 @@ model AtelierSociety {
   documents PmcDocument[]
   meetings PmcMeeting[]
   workspaceId String
-  workspace AtelierWorkspace @relation(fields: [workspaceId], references: [id])
+  workspace PmcWorkspace @relation(fields: [workspaceId], references: [id])
   societyName String
   city String @default("Mumbai")
-  engagementStatus AtelierEngagement @default(PROSPECTIVE)
-  redevelopmentStage AtelierStage @default(SOCIETY_ENQUIRY)
-  projectStatus AtelierProjectStatus @default(Inactive)
+  engagementStatus PmcEngagement @default(PROSPECTIVE)
+  redevelopmentStage PmcStage @default(SOCIETY_ENQUIRY)
+  projectStatus PmcProjectStatus @default(Inactive)
   projectAssignments Json @default("[]")
   registrationDate DateTime? @db.Date
   enquiryDate DateTime? @db.Date
@@ -1123,24 +1123,24 @@ model AtelierSociety {
   residentialPremises Int @default(0)
   commercialPremises Int @default(0)
   revisionCount Int @default(0)
-  revisions AtelierRevision[]
+  revisions PmcRevision[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([workspaceId,number])
 }
-model AtelierRevision {
+model PmcRevision {
   id String @id @default(cuid())
   societyNumber Int
-  society AtelierSociety @relation(fields: [societyNumber], references: [number])
+  society PmcSociety @relation(fields: [societyNumber], references: [number])
   uploadedById String
-  uploadedBy AtelierUser @relation(fields: [uploadedById], references: [id])
+  uploadedBy PmcUser @relation(fields: [uploadedById], references: [id])
   version Int
   filename String
   statement Json
   remarks String @default("")
   consultant String
   preparedDate DateTime @db.Date
-  status AtelierReview @default(PENDING_REVIEW)
+  status PmcReview @default(PENDING_REVIEW)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([societyNumber,version])
@@ -1164,7 +1164,7 @@ model PmcPremises {
   memberFiles PmcMemberFile[]
   id String @id @default(cuid())
   societyNumber Int
-  society AtelierSociety @relation(fields: [societyNumber], references: [number], onDelete: Cascade)
+  society PmcSociety @relation(fields: [societyNumber], references: [number], onDelete: Cascade)
   premisesNumber String
   wing String @default("")
   unitKey String
@@ -1191,7 +1191,7 @@ model PmcMember {
 model PmcDocument {
   id String @id @default(cuid())
   societyNumber Int
-  society AtelierSociety @relation(fields: [societyNumber], references: [number], onDelete: Cascade)
+  society PmcSociety @relation(fields: [societyNumber], references: [number], onDelete: Cascade)
   title String
   category String
   version String
@@ -1208,7 +1208,7 @@ model PmcDocument {
 model PmcMeeting {
   id String @id @default(cuid())
   societyNumber Int
-  society AtelierSociety @relation(fields: [societyNumber], references: [number], onDelete: Cascade)
+  society PmcSociety @relation(fields: [societyNumber], references: [number], onDelete: Cascade)
   meetingType String
   date DateTime
   venue String
@@ -1244,7 +1244,7 @@ model PmcMeetingFile {
 }
 model PmcRegisterImport {
   workspaceId String
-  workspace AtelierWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace PmcWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   scope String
   digest String
   createdAt DateTime @default(now())
@@ -1272,7 +1272,7 @@ enum PmcPermissionStatus {
 model PmcPermissionMaster {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   ref String?
   name String
   nameKey String
@@ -1291,7 +1291,7 @@ model PmcPermissionMaster {
 model PmcPermissionEntry {
   id String @id @default(cuid())
   societyNumber Int
-  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  society PmcSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
   masterId String?
   master PmcPermissionMaster? @relation(fields:[masterId],references:[id],onDelete:Restrict)
   headKey String?
@@ -1342,7 +1342,7 @@ model PmcPermissionFile {
 }
 model PmcCitizenSnapshot {
   societyNumber Int @id
-  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  society PmcSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
   proposal String
   response Json
   fetchedAt DateTime
@@ -1365,7 +1365,7 @@ enum PmcDelivery {
 model PmcDeveloper {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   name String
   email String?
   gstin String?
@@ -1401,7 +1401,7 @@ model PmcDeveloper {
 model PmcTender {
   id String @id @default(cuid())
   societyNumber Int @unique
-  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  society PmcSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
   stage PmcTenderStage @default(DRAFT)
   revision Int @default(0)
   variants Json @default("[]")
@@ -1468,7 +1468,7 @@ model PmcMemberFile {
 
 model PmcFeeRecord {
   societyNumber Int @id
-  society AtelierSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
+  society PmcSociety @relation(fields:[societyNumber],references:[number],onDelete:Cascade)
   record Json
   updatedAt DateTime @updatedAt
 }
@@ -1476,7 +1476,7 @@ model PmcFeeRecord {
 model PmcTerms {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   scope String
   html String
   updatedAt DateTime @updatedAt
@@ -1485,7 +1485,7 @@ model PmcTerms {
 
 model PmcFirm {
   workspaceId String @id
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   details Json
   updatedAt DateTime @updatedAt
 }
@@ -1493,9 +1493,9 @@ model PmcFirm {
 model PmcEmployee {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   userId String? @unique
-  user AtelierUser? @relation(fields:[userId],references:[id])
+  user PmcUser? @relation(fields:[userId],references:[id])
   name String
   mobile String
   email String?
@@ -1519,7 +1519,7 @@ model PmcEmployee {
 model PmcTeamTopic {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   name String
   nameKey String
   description String
@@ -1532,11 +1532,11 @@ model PmcTeamTopic {
 model PmcTeamTask {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   title String
   description String
   societyNumber Int?
-  society AtelierSociety? @relation(fields:[societyNumber],references:[number],onDelete:SetNull)
+  society PmcSociety? @relation(fields:[societyNumber],references:[number],onDelete:SetNull)
   topicId String?
   topic PmcTeamTopic? @relation(fields:[topicId],references:[id],onDelete:SetNull)
   assigneeId String?
@@ -1558,7 +1558,7 @@ model PmcTeamTask {
 model PmcSharedFile {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   purpose String
   uploadedBy String
   ownerId String?
@@ -1573,7 +1573,7 @@ model PmcSharedFile {
 model PmcEvent {
   id String @id @default(cuid())
   workspaceId String
-  workspace AtelierWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  workspace PmcWorkspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   userId String?
   societyId String?
   title String

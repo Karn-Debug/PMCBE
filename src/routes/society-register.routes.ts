@@ -4,7 +4,7 @@ import { HttpError } from "../utils/http-error.js";
 import {
   findSociety,
   societyNumber,
-} from "../services/atelier-society.service.js";
+} from "../services/pmc-society.service.js";
 import { importRegister } from "../services/register-import.service.js";
 import * as c from "../controllers/society-register.controller.js";
 
@@ -44,7 +44,7 @@ const one = multipart(upload.single("file")),
   many = multipart(upload.array("attachments", 8));
 const scope: RequestHandler = async (req, res, next) => {
   const society = await findSociety(
-    res.locals.atelier.workspaceId,
+    res.locals.pmc.workspaceId,
     societyNumber(req.params.id),
   );
   res.locals.societyNumber = society.number;
@@ -55,7 +55,7 @@ const ingest: RequestHandler = async (req, res) => {
     throw new HttpError(400, "Choose an Excel workbook or PDF list.");
   res.json(
     await importRegister(
-      res.locals.atelier,
+      res.locals.pmc,
       res.locals.societyNumber,
       req.file,
     ),

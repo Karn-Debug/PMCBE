@@ -177,7 +177,7 @@ export async function syncProject(
     );
   return db.$transaction(async (tx) => {
     await lockSociety(tx, row.number);
-    const current = await tx.atelierSociety.findUniqueOrThrow({
+    const current = await tx.pmcSociety.findUniqueOrThrow({
       where: { number: row.number, workspaceId: row.workspaceId },
       select: { proposalNumber: true },
     });
@@ -196,7 +196,7 @@ export async function syncProject(
     if (previous?.proposal === proposal && previous.requestedAt > requestedAt)
       return;
     if (current.proposalNumber !== proposal)
-      await tx.atelierSociety.update({
+      await tx.pmcSociety.update({
         where: { number: row.number },
         data: { proposalNumber: proposal },
       });

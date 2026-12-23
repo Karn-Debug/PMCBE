@@ -7,11 +7,11 @@ import {
   findSociety,
   societyNumber,
   present,
-} from "../services/atelier-society.service.js";
+} from "../services/pmc-society.service.js";
 export async function list(_req: Request, res: Response) {
   res.json(
-    (await listSocieties(res.locals.atelier.workspaceId)).filter((row) =>
-      canSee(res.locals.atelier, row.id),
+    (await listSocieties(res.locals.pmc.workspaceId)).filter((row) =>
+      canSee(res.locals.pmc, row.id),
     ),
   );
 }
@@ -19,7 +19,7 @@ export async function get(req: Request, res: Response) {
   res.json(
     present(
       await findSociety(
-        res.locals.atelier.workspaceId,
+        res.locals.pmc.workspaceId,
         societyNumber(req.params.id),
       ),
     ),
@@ -28,14 +28,14 @@ export async function get(req: Request, res: Response) {
 export async function create(req: Request, res: Response) {
   res
     .status(201)
-    .json(await createSociety(res.locals.atelier.workspaceId, req.body));
+    .json(await createSociety(res.locals.pmc.workspaceId, req.body));
 }
 export async function update(req: Request, res: Response) {
   res.json(
     await updateSocieties(
-      res.locals.atelier.workspaceId,
+      res.locals.pmc.workspaceId,
       req.body,
-      res.locals.atelier,
+      res.locals.pmc,
     ),
   );
 }

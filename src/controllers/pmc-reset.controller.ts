@@ -8,8 +8,7 @@ import { HttpError } from "../utils/http-error.js";
 import { hash } from "../utils/crypto.js";
 
 function localResetCode() {
-  const otp =
-    process.env.PMC_LOCAL_RESET_OTP || process.env.ATELIER_LOCAL_RESET_OTP;
+  const otp = process.env.PMC_LOCAL_RESET_OTP;
   const local = (host: string) =>
     ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
   if (
@@ -36,7 +35,7 @@ export async function beginReset(req: Request, res: Response) {
       ? String(randomInt(100000, 1000000))
       : localResetCode();
   const email = z.email().toLowerCase().parse(req.body?.email);
-  const user = await db.atelierUser.findFirst({
+  const user = await db.pmcUser.findFirst({
     where: { email, active: true },
     select: { id: true },
   });
@@ -47,7 +46,7 @@ export async function beginReset(req: Request, res: Response) {
       expiresAt: new Date(Date.now() + 10 * 60_000),
       attempts: 0,
     };
-    await db.atelierReset.upsert({
+    await db.pmcReset.upsert({
       where: { userId: user.id },
       create: { userId: user.id, ...data },
       update: data,
@@ -85,22 +84,22 @@ export async function finishReset(req: Request, res: Response) {
     attempts: { lt: 5 },
     user: { active: true },
   };
-  if (!(await db.atelierReset.findFirst({ where }))) {
-    await db.atelierReset.updateMany({
+  if (!(await db.pmcReset.findFirst({ where }))) {
+    await db.pmcReset.updateMany({
       where: { ...where, tokenHash: { startsWith: hash(challenge) + "." } },
       data: { attempts: { increment: 1 } },
     });
   } else {
     const passwordHash = await bcrypt.hash(password, 12);
     const changed = await db.$transaction(async (tx) => {
-      const entry = await tx.atelierReset.findFirst({ where });
-      if (!entry || !(await tx.atelierReset.deleteMany({ where })).count)
+      const entry = await tx.pmcReset.findFirst({ where });
+      if (!entry || !(await tx.pmcReset.deleteMany({ where })).count)
         return false;
-      await tx.atelierUser.update({
+      await tx.pmcUser.update({
         where: { id: entry.userId },
         data: { passwordHash },
       });
-      await tx.atelierSession.deleteMany({ where: { userId: entry.userId } });
+      await tx.pmcSession.deleteMany({ where: { userId: entry.userId } });
       return true;
     });
     if (changed) {

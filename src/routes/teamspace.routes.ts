@@ -11,7 +11,7 @@ import { HttpError } from "../utils/http-error.js";
 import {
   societyNumber,
   societyRef,
-} from "../services/atelier-society.service.js";
+} from "../services/pmc-society.service.js";
 import {
   write,
   attach,
@@ -73,7 +73,7 @@ function showTask(t: PmcTeamTask, people: Map<string, string>) {
   };
 }
 router.get("/", async (req, res) => {
-  const actor: Actor = res.locals.atelier,
+  const actor: Actor = res.locals.pmc,
     workspaceId = actor.workspaceId;
   const [people, topics, tasks] = await Promise.all([
     names(db, workspaceId),
@@ -128,7 +128,7 @@ async function saveTopic(
     : tx.pmcTeamTopic.create({ data: { ...data, nameKey, workspaceId } });
 }
 const topics: RequestHandler = async (req, res) => {
-  const workspaceId: string = res.locals.atelier.workspaceId,
+  const workspaceId: string = res.locals.pmc.workspaceId,
     id = String(req.params.topicId || "");
   const result = await write(async (tx) => {
     const old = id
@@ -162,7 +162,7 @@ router
 type Operation = "add" | "patch" | "comment" | "delete" | "restore";
 function tasks(op: Operation): RequestHandler {
   return async (req, res) => {
-    const actor: Actor = res.locals.atelier,
+    const actor: Actor = res.locals.pmc,
       workspaceId = actor.workspaceId,
       id = String(req.params.taskId || randomUUID()),
       input = req.body ?? {};
@@ -234,7 +234,7 @@ function tasks(op: Operation): RequestHandler {
         if (
           societyId &&
           (!canSee(actor, societyId) ||
-            !(await tx.atelierSociety.count({
+            !(await tx.pmcSociety.count({
               where: { workspaceId, number: societyNumber(societyId) },
             })))
         )

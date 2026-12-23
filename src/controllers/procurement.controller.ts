@@ -9,20 +9,20 @@ import * as bid from "../services/tender-response.service.js";
 
 type Handler = RequestHandler<Record<string, string>>;
 export const manager: Handler = (_req, res, next) => {
-  if (res.locals.atelier.role !== "pmc")
+  if (res.locals.pmc.role !== "pmc")
     throw new HttpError(403, "A PMC manager is required for this action.");
   next();
 };
 export const developers: Handler = async (_req, res) => {
   res.json({
     columns: vault.developerColumns,
-    rows: await vault.listDevelopers(res.locals.atelier.workspaceId),
+    rows: await vault.listDevelopers(res.locals.pmc.workspaceId),
   });
 };
 export const saveDeveloper: Handler = async (req, res) => {
   res.json(
     await vault.saveDeveloper(
-      res.locals.atelier.workspaceId,
+      res.locals.pmc.workspaceId,
       req.params.id,
       req.body,
     ),
@@ -30,39 +30,39 @@ export const saveDeveloper: Handler = async (req, res) => {
 };
 export const importDevelopers: Handler = async (req, res) => {
   res.json(
-    await vault.importDevelopers(res.locals.atelier.workspaceId, req.file),
+    await vault.importDevelopers(res.locals.pmc.workspaceId, req.file),
   );
 };
 export const exportDevelopers: Handler = async (_req, res) => {
   res
     .attachment("developer-vault.xlsx")
-    .send(await vault.exportDevelopers(res.locals.atelier.workspaceId));
+    .send(await vault.exportDevelopers(res.locals.pmc.workspaceId));
 };
 export const index: Handler = async (_req, res) => {
   res.json(
-    (await tender.listTenders(res.locals.atelier.workspaceId)).filter((row) =>
-      canSee(res.locals.atelier, row.societyId),
+    (await tender.listTenders(res.locals.pmc.workspaceId)).filter((row) =>
+      canSee(res.locals.pmc, row.societyId),
     ),
   );
 };
 export const create: Handler = async (req, res) => {
-  res.json(await tender.createTender(res.locals.atelier.workspaceId, req.body));
+  res.json(await tender.createTender(res.locals.pmc.workspaceId, req.body));
 };
 export const detail: Handler = async (req, res) => {
   res.json(
-    await tender.getTender(res.locals.atelier.workspaceId, req.params.id),
+    await tender.getTender(res.locals.pmc.workspaceId, req.params.id),
   );
 };
 export const download: Handler = async (req, res) => {
   res
     .attachment("approved-tender.pdf")
     .send(
-      await tender.approvedPdf(res.locals.atelier.workspaceId, req.params.id),
+      await tender.approvedPdf(res.locals.pmc.workspaceId, req.params.id),
     );
 };
 export const evidence: Handler = async (req, res) => {
   const f = await tender.bidEvidence(
-    res.locals.atelier.workspaceId,
+    res.locals.pmc.workspaceId,
     req.params.id,
     req.params.fileId,
   );
@@ -72,7 +72,7 @@ export function action(
   fn: (workspace: string, id: string, input: unknown) => Promise<unknown>,
 ): Handler {
   return async (req, res) => {
-    const workspace = res.locals.atelier.workspaceId;
+    const workspace = res.locals.pmc.workspaceId;
     await fn(workspace, req.params.id, req.body);
     res.json(await tender.getTender(workspace, req.params.id));
   };
@@ -109,7 +109,7 @@ export const ownFile: Handler = async (req, res) => {
 export const prepareComparison: Handler = async (req, res) => {
   res.json(
     await tender.prepareComparison(
-      res.locals.atelier.workspaceId,
+      res.locals.pmc.workspaceId,
       req.params.id,
     ),
   );
@@ -117,7 +117,7 @@ export const prepareComparison: Handler = async (req, res) => {
 export const removeDeveloper: Handler = async (req, res) => {
   const where = {
     id: req.params.id,
-    workspaceId: res.locals.atelier.workspaceId,
+    workspaceId: res.locals.pmc.workspaceId,
   };
   await db.pmcDeveloper.findFirstOrThrow({ where });
   const result = await db.pmcDeveloper.deleteMany({

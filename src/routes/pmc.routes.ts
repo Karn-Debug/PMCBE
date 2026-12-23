@@ -2,16 +2,16 @@ import { Router } from "express";
 import multer from "multer";
 import { HttpError } from "../utils/http-error.js";
 import { loginLimit, resetLimit } from "../middleware/rate-limit.middleware.js";
-import * as auth from "../controllers/atelier-auth.controller.js";
-import * as societies from "../controllers/atelier-society.controller.js";
-import * as reports from "../controllers/atelier-feasibility.controller.js";
+import * as auth from "../controllers/pmc-auth.controller.js";
+import * as societies from "../controllers/pmc-society.controller.js";
+import * as reports from "../controllers/pmc-feasibility.controller.js";
 import procurementRoutes, { publicBids } from "./procurement.routes.js";
 import registerRoutes from "./society-register.routes.js";
 import permissionRoutes from "./society-permissions.routes.js";
 import {
   beginReset,
   finishReset,
-} from "../controllers/atelier-reset.controller.js";
+} from "../controllers/pmc-reset.controller.js";
 const router = Router();
 const reportFile = multer({
   storage: multer.memoryStorage(),
@@ -27,7 +27,7 @@ import workspace from "./workspace.routes.js";
 router.use(workspace);
 router.use(procurementRoutes);
 router.use(registerRoutes);
-router.get("/auth/me", (_req, res) => res.json(res.locals.atelier));
+router.get("/auth/me", (_req, res) => res.json(res.locals.pmc));
 router.get("/societies", societies.list);
 router.post("/societies", societies.create);
 router.patch("/societies", societies.update);

@@ -161,14 +161,14 @@ export async function saveResponse(
       },
     });
     if (sign) {
-      const { workspaceId, number } = await tx.atelierSociety.findUniqueOrThrow(
+      const { workspaceId, number } = await tx.pmcSociety.findUniqueOrThrow(
         {
           where: { number: row.tender.societyNumber },
           select: { workspaceId: true, number: true },
         },
       );
       const societyId = "SOC-" + String(number).padStart(4, "0");
-      const recipients = await tx.atelierUser.findMany({
+      const recipients = await tx.pmcUser.findMany({
         where: {
           workspaceId,
           active: true,

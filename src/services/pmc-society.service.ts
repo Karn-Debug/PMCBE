@@ -1,6 +1,6 @@
 import { event, type Actor } from "./workspace.js";
 import { z } from "zod";
-import type { AtelierSociety } from "../generated/prisma/client.js";
+import type { PmcSociety } from "../generated/prisma/client.js";
 import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
 
@@ -141,7 +141,7 @@ export function societyNumber(raw: unknown) {
 }
 export const societyRef = (n: number) => "SOC-" + String(n).padStart(4, "0");
 export const newSocietyFields = fields.required({ societyName: true });
-export function present(row: AtelierSociety) {
+export function present(row: PmcSociety) {
   const { number, workspaceId, revisionCount, updatedAt, createdAt, ...rest } =
     row;
   const id = societyRef(number);
@@ -159,7 +159,7 @@ export function present(row: AtelierSociety) {
   };
 }
 export async function findSociety(workspaceId: string, number: number) {
-  const row = await db.atelierSociety.findFirst({
+  const row = await db.pmcSociety.findFirst({
     where: { workspaceId, number },
   });
   if (!row) throw new HttpError(404, "Society not found.");
@@ -167,7 +167,7 @@ export async function findSociety(workspaceId: string, number: number) {
 }
 export async function listSocieties(workspaceId: string) {
   return (
-    await db.atelierSociety.findMany({
+    await db.pmcSociety.findMany({
       where: { workspaceId },
       orderBy: { number: "asc" },
     })
@@ -176,7 +176,7 @@ export async function listSocieties(workspaceId: string) {
 export async function createSociety(workspaceId: string, input: unknown) {
   const data = newSocietyFields.parse(input);
   return present(
-    await db.atelierSociety.create({
+    await db.pmcSociety.create({
       data: { ...data, ...committeeFields(data.committee), workspaceId },
     }),
   );
@@ -211,7 +211,7 @@ export async function updateSocieties(
           );
         change.fields.pmcManager = manager.name;
       } else if (pmcManager !== undefined) change.fields.managerId = null;
-      const result = await tx.atelierSociety.updateManyAndReturn({
+      const result = await tx.pmcSociety.updateManyAndReturn({
         where: {
           workspaceId,
           number: societyNumber(change.id),

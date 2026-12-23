@@ -2,7 +2,7 @@ import { officeCompatibleXlsx } from "./excel-export.service.js";
 import ExcelJS from "exceljs";
 import yauzl from "yauzl";
 import { z } from "zod";
-import catalog from "../constants/atelier/studies.json" with { type: "json" };
+import catalog from "../constants/pmc/studies.json" with { type: "json" };
 import { HttpError } from "../utils/http-error.js";
 
 export const layouts = catalog;

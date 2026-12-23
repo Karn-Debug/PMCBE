@@ -6,9 +6,9 @@ import { HttpError } from "../utils/http-error.js";
 import {
   importSpreadsheet,
   type StoredStatement,
-} from "./atelier-spreadsheet.service.js";
+} from "./pmc-spreadsheet.service.js";
 import { requestReportJson } from "./openai-report.service.js";
-import { newSocietyFields } from "./atelier-society.service.js";
+import { newSocietyFields } from "./pmc-society.service.js";
 import {
   memberData,
   normalized,
@@ -176,7 +176,7 @@ export async function importRegister(
           const parsed = newSocietyFields.safeParse(values);
           if (!parsed.success) throw invalidRow(source, parsed.error);
           const data = parsed.data;
-          const duplicate = await tx.atelierSociety.findFirst({
+          const duplicate = await tx.pmcSociety.findFirst({
             where: {
               workspaceId,
               OR: [
@@ -208,7 +208,7 @@ export async function importRegister(
             skipped++;
             continue;
           }
-          await tx.atelierSociety.create({
+          await tx.pmcSociety.create({
             data: {
               ...data,
               workspaceId,

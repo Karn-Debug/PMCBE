@@ -2,7 +2,7 @@ import "dotenv/config";
 import fs from "node:fs";
 import pg from "pg";
 import { parse } from "dotenv";
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { spawnSync } from "node:child_process";
 if (!process.env.LOCAL_DB_PASSWORD)
   throw new Error(
@@ -20,24 +20,25 @@ try {
   const { rows } = await source.query("SHOW server_encoding");
   if (rows[0].server_encoding !== "UTF8") {
     const exists = await source.query(
-      "SELECT 1 FROM pg_database WHERE datname='pmc_atelier_utf8'",
+      "SELECT 1 FROM pg_database WHERE datname='pmc_utf8'",
     );
     if (!exists.rowCount) {
       await source.query(
-        "CREATE DATABASE pmc_atelier_utf8 TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8' LC_COLLATE 'C' LC_CTYPE 'C'",
+        "CREATE DATABASE pmc_utf8 TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8' LC_COLLATE 'C' LC_CTYPE 'C'",
       );
     }
-    url.pathname = "/pmc_atelier_utf8";
+    url.pathname = "/pmc_utf8";
     const target = new pg.Client({ connectionString: url.href });
     await target.connect();
     try {
       const probe = await target.query(
-        "SELECT to_regclass('public.\"AtelierWorkspace\"') AS existing",
+        "SELECT to_regclass('public.\"PmcWorkspace\"') AS existing",
       );
       copyLocal =
-        !probe.rows[0].existing ||
-        !(await target.query('SELECT 1 FROM "AtelierWorkspace" LIMIT 1'))
-          .rowCount;
+        !exists.rowCount ||
+        (probe.rows[0].existing &&
+          !(await target.query('SELECT 1 FROM "PmcWorkspace" LIMIT 1'))
+            .rowCount);
     } finally {
       await target.end();
     }
@@ -64,21 +65,14 @@ if (copyLocal) {
   await target.connect();
   try {
     await target.query(
-      `SELECT setval(pg_get_serial_sequence('"AtelierSociety"', 'number'), COALESCE(MAX(number),1), MAX(number) IS NOT NULL) FROM "AtelierSociety"`,
+      `SELECT setval(pg_get_serial_sequence('"PmcSociety"', 'number'), COALESCE(MAX(number),1), MAX(number) IS NOT NULL) FROM "PmcSociety"`,
     );
   } finally {
     await target.end();
   }
 }
-run([
-  "--import",
-  "tsx",
-  "scripts/atelier-account.ts",
-  ...process.argv.slice(2),
-]);
-const previousFile = fs.existsSync(".env.pmc.local")
-  ? ".env.pmc.local"
-  : ".env.atelier.local";
+run(["--import", "tsx", "scripts/pmc-account.ts", ...process.argv.slice(2)]);
+const previousFile = ".env.pmc.local";
 const prior = fs.existsSync(previousFile)
   ? parse(fs.readFileSync(previousFile))
   : {};
@@ -91,17 +85,19 @@ fs.writeFileSync(
     "PORT=" + (prior.PORT || "4011"),
     "PMC_LOCAL_RESET_OTP=" +
       (process.env.PMC_LOCAL_RESET_OTP ||
-        process.env.ATELIER_LOCAL_RESET_OTP ||
         prior.PMC_LOCAL_RESET_OTP ||
-        prior.ATELIER_LOCAL_RESET_OTP ||
         String(randomInt(100000, 1000000))),
-    "APP_URL=http://localhost:3000",
+    "APP_URL=" + (prior.APP_URL || "http://localhost:3000"),
+    "PMC_AADHAAR_KEY=" +
+      (prior.PMC_AADHAAR_KEY || randomBytes(32).toString("base64")),
     ...[
       "OPENAI_API_KEY",
       "BREVO_API_KEY",
       "BREVO_SENDER_NAME",
       "BREVO_SENDER_EMAIL",
       "TENDER_PORTAL_ORIGIN",
+      "PMC_PORTAL_ORIGIN",
+      "GOOGLE_MAPS_API_KEY",
     ]
       .filter((key) => prior[key])
       .map((key) => key + "=" + prior[key]),

@@ -15,10 +15,8 @@
     "import:reference": "tsx scripts/import-reference.ts",
     "db:generate": "prisma generate",
     "import:parity": "tsx scripts/import-parity.ts",
-    "pmc:setup": "node scripts/setup-atelier-local.mjs",
-    "pmc:dev": "node --env-file=.env.pmc.local --import tsx --watch src/server.ts",
-    "atelier:setup": "node scripts/setup-atelier-local.mjs",
-    "atelier:dev": "node --env-file=.env.atelier.local --import tsx --watch src/server.ts"
+    "pmc:setup": "node scripts/setup-pmc-local.mjs",
+    "pmc:dev": "node --env-file=.env.pmc.local --import tsx --watch src/server.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.3.0",

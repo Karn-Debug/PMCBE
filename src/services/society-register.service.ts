@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Prisma } from "../generated/prisma/client.js";
 import { db } from "../config/database.js";
-import { societyRef } from "./atelier-society.service.js";
+import { societyRef } from "./pmc-society.service.js";
 import { HttpError } from "../utils/http-error.js";
 
 export const categories = [

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import * as XLSX from "xlsx";
 import { HttpError } from "../utils/http-error.js";
-import type { WorkbookData } from "./atelier-spreadsheet.service.js";
+import type { WorkbookData } from "./pmc-spreadsheet.service.js";
 import { requestReportJson } from "./openai-report.service.js";
 import {
   prepareReadingView,

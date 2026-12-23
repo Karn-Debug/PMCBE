@@ -565,11 +565,12 @@ test("registers use typed columns and reserve JSON for variable document content
   >`
     SELECT table_name,column_name FROM information_schema.columns
     WHERE table_schema='public' AND data_type IN ('json','jsonb')
-      AND (table_name,column_name) NOT IN (('AtelierRevision','statement'),('AtelierSociety','projectAssignments'),('PmcCitizenSnapshot','response'),
+      AND table_name IN (SELECT tablename FROM pg_tables WHERE schemaname='public')
+      AND (table_name,column_name) NOT IN (('PmcRevision','statement'),('PmcSociety','projectAssignments'),('PmcCitizenSnapshot','response'),
         ('PmcTender','variants'),('PmcTender','conversation'),('PmcTender','comparison'),
         ('PmcTenderInvitation','answers'),('PmcTenderInvitation','assessment'),
         ('PmcTenderInvitation','research'),('PmcBidFile','review'),
-        ('AtelierSociety','committee'),('PmcEmployee','deleted'),('PmcFirm','details'),
+        ('PmcSociety','committee'),('PmcEmployee','deleted'),('PmcFirm','details'),
         ('PmcFeeRecord','record'),('PmcTeamTask','comments'),('PmcTeamTask','history'),
         ('PmcTeamTask','files'),('PmcTeamTask','deleted'))
   `;

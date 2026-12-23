@@ -7,7 +7,7 @@ import {
   findSociety,
   societyNumber,
   societyRef,
-} from "./atelier-society.service.js";
+} from "./pmc-society.service.js";
 import { readBidEvidence } from "./tender-evidence.service.js";
 import {
   draftForms,

@@ -2,7 +2,7 @@ import { db } from "../src/config/database.js";
 import { seedCatalogue } from "../src/services/permission-catalog.service.js";
 import { setupPermissions } from "../src/services/permission-register.service.js";
 try {
-  const workspaces = await db.atelierWorkspace.findMany({
+  const workspaces = await db.pmcWorkspace.findMany({
     select: { id: true, societies: { select: { number: true } } },
   });
   let societies = 0;

@@ -62,7 +62,7 @@ export async function upload(req: Request, res: Response) {
       entryId: entry.id,
       bytes: Uint8Array.from(file.buffer),
       mime,
-      uploadedBy: res.locals.atelier.name,
+      uploadedBy: res.locals.pmc.name,
     },
     select: { id: true },
   });

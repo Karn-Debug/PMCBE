@@ -8,7 +8,7 @@ import ExcelJS from "exceljs";
 import { PDFDocument } from "pdf-lib";
 import { db } from "../src/config/database.js";
 import { app } from "../src/app.js";
-import { societyRef } from "../src/services/atelier-society.service.js";
+import { societyRef } from "../src/services/pmc-society.service.js";
 
 test("developer import to signed award, with isolated workspaces and idempotent delivery", async (t) => {
   if (
@@ -38,21 +38,21 @@ test("developer import to signed award, with isolated workspaces and idempotent 
       else process.env[key] = previous;
     });
   }
-  await db.atelierWorkspace.createMany({ data: [{ id }, { id: foreign }] });
+  await db.pmcWorkspace.createMany({ data: [{ id }, { id: foreign }] });
   t.after(async () => {
-    await db.atelierSociety.deleteMany({
+    await db.pmcSociety.deleteMany({
       where: { workspaceId: { in: [id, foreign] } },
     });
-    await db.atelierUser.deleteMany({
+    await db.pmcUser.deleteMany({
       where: { workspaceId: { in: [id, foreign] } },
     });
-    await db.atelierWorkspace.deleteMany({
+    await db.pmcWorkspace.deleteMany({
       where: { id: { in: [id, foreign] } },
     });
     await db.$disconnect();
   });
   const email = id + "@example.test";
-  await db.atelierUser.create({
+  await db.pmcUser.create({
     data: {
       workspaceId: id,
       name: "PMC manager",
@@ -60,7 +60,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
       passwordHash: await bcrypt.hash(password, 4),
     },
   });
-  const s = await db.atelierSociety.create({
+  const s = await db.pmcSociety.create({
       data: {
         workspaceId: id,
         societyName: "QA Housing Society",
@@ -69,7 +69,7 @@ test("developer import to signed award, with isolated workspaces and idempotent 
         internalRemarks: "Private PMC note",
       },
     }),
-    s2 = await db.atelierSociety.create({
+    s2 = await db.pmcSociety.create({
       data: { workspaceId: foreign, societyName: "Other project" },
     });
   const client = request.agent(app),
