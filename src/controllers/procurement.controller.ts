@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { scopes, tag, selectUpload } from "../middleware/workspace-access.js";
 import { canSee } from "../services/workspace.js";
 import type { RequestHandler } from "express";
 import { db } from "../config/database.js";
@@ -13,52 +14,70 @@ export const manager: Handler = (_req, res, next) => {
     throw new HttpError(403, "A PMC manager is required for this action.");
   next();
 };
+async function developerRows(res: import("express").Response) {
+  const groups = await Promise.all(
+    scopes(res).map(async (a) =>
+      (await vault.listDevelopers(a.workspaceId)).map((row) => ({
+        ...row,
+        ...tag(a),
+      })),
+    ),
+  );
+  return groups.flat();
+}
 export const developers: Handler = async (_req, res) => {
   res.json({
     columns: vault.developerColumns,
-    rows: await vault.listDevelopers(res.locals.pmc.workspaceId),
+    rows: await developerRows(res),
   });
 };
 export const saveDeveloper: Handler = async (req, res) => {
-  res.json(
-    await vault.saveDeveloper(
+  res.json({
+    ...tag(res.locals.pmc),
+    ...(await vault.saveDeveloper(
       res.locals.pmc.workspaceId,
       req.params.id,
       req.body,
-    ),
-  );
+    )),
+  });
 };
 export const importDevelopers: Handler = async (req, res) => {
-  res.json(
-    await vault.importDevelopers(res.locals.pmc.workspaceId, req.file),
-  );
+  selectUpload(res, req.body.workspaceId, "developer-vault");
+  res.json(await vault.importDevelopers(res.locals.pmc.workspaceId, req.file));
 };
 export const exportDevelopers: Handler = async (_req, res) => {
   res
     .attachment("developer-vault.xlsx")
-    .send(await vault.exportDevelopers(res.locals.pmc.workspaceId));
+    .send(await vault.exportDevelopers(await developerRows(res)));
 };
 export const index: Handler = async (_req, res) => {
-  res.json(
-    (await tender.listTenders(res.locals.pmc.workspaceId)).filter((row) =>
-      canSee(res.locals.pmc, row.societyId),
+  const groups = await Promise.all(
+    scopes(res).map(async (a) =>
+      (await tender.listTenders(a.workspaceId))
+        .filter((t) => canSee(a, t.societyId))
+        .map((t) => ({ ...t, ...tag(a) })),
     ),
+  );
+  res.json(
+    groups.flat().sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()),
   );
 };
 export const create: Handler = async (req, res) => {
-  res.json(await tender.createTender(res.locals.pmc.workspaceId, req.body));
+  res.json({
+    ...(await tender.createTender(res.locals.pmc.workspaceId, req.body)),
+    ...tag(res.locals.pmc),
+  });
 };
 export const detail: Handler = async (req, res) => {
-  res.json(
-    await tender.getTender(res.locals.pmc.workspaceId, req.params.id),
-  );
+  res.json({
+    ...(await tender.getTender(res.locals.pmc.workspaceId, req.params.id)),
+    ...tag(res.locals.pmc),
+  });
 };
 export const download: Handler = async (req, res) => {
   res
     .attachment("approved-tender.pdf")
-    .send(
-      await tender.approvedPdf(res.locals.pmc.workspaceId, req.params.id),
-    );
+    .send(await tender.approvedPdf(res.locals.pmc.workspaceId, req.params.id));
 };
 export const evidence: Handler = async (req, res) => {
   const f = await tender.bidEvidence(
@@ -74,7 +93,10 @@ export function action(
   return async (req, res) => {
     const workspace = res.locals.pmc.workspaceId;
     await fn(workspace, req.params.id, req.body);
-    res.json(await tender.getTender(workspace, req.params.id));
+    res.json({
+      ...(await tender.getTender(workspace, req.params.id)),
+      ...tag(res.locals.pmc),
+    });
   };
 }
 export const exchange: Handler = async (req, res) => {
@@ -108,10 +130,7 @@ export const ownFile: Handler = async (req, res) => {
 
 export const prepareComparison: Handler = async (req, res) => {
   res.json(
-    await tender.prepareComparison(
-      res.locals.pmc.workspaceId,
-      req.params.id,
-    ),
+    await tender.prepareComparison(res.locals.pmc.workspaceId, req.params.id),
   );
 };
 export const removeDeveloper: Handler = async (req, res) => {

@@ -1,3 +1,4 @@
+import { scopes } from "../middleware/workspace-access.js";
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
@@ -18,6 +19,8 @@ import {
   type Tx,
   type Actor,
 } from "../services/workspace.js";
+import { checkContact } from "../services/profile-validation.js";
+import { modern, lockName } from "../services/company-login.js";
 import { sendWelcome } from "../services/workspace-mail.js";
 
 const router = Router();
@@ -38,7 +41,9 @@ const firm = z.object({
   mobile: optional(phone),
   email,
   alternateEmail: email,
-  gstin: optional(z.string().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/)),
+  gstin: optional(
+    z.string().trim().toUpperCase().max(15, "Enter a valid GST No."),
+  ),
   pan: optional(z.string().regex(/^[A-Z]{5}\d{4}[A-Z]$/)),
   registrationNo: short.default(""),
   address: z.string().trim().max(4000).default(""),
@@ -54,9 +59,11 @@ router.put("/profile/firm", async (req, res) => {
   const actor: Actor = res.locals.pmc,
     workspaceId = actor.workspaceId;
   const { logoFileId, ...details } = firm.parse(req.body);
+  await checkContact(details);
   res.json(
     await write(async (tx) => {
       const old = await tx.pmcFirm.findUnique({ where: { workspaceId } });
+      lockName((old?.details as { name?: string })?.name, details.name);
       checkVersion(old?.updatedAt, req.body.updatedAt);
       const [logo] = await attach(
         tx,
@@ -150,12 +157,13 @@ router.get("/employees", async (req, res) => {
   );
 });
 router.get("/directory", async (req, res) => {
-  const { workspaceId } = res.locals.pmc;
+  const workspaceId = { in: scopes(res).map((a) => a.workspaceId) };
   res.json(
     await db.pmcEmployee.findMany({
       where: { workspaceId, active: true, deleted: { equals: Prisma.DbNull } },
       select: {
         id: true,
+        workspaceId: true,
         name: true,
         allSocieties: true,
         societyIds: true,
@@ -172,6 +180,8 @@ const save: RequestHandler = async (req, res) => {
     input = req.body ?? {};
   const restoring = !!id && req.method === "POST",
     deleting = req.method === "DELETE";
+  if (!restoring && !deleting && input.email)
+    await checkContact({ email: email.parse(input.email) }, true);
   const { record, invite } = await write(async (tx) => {
     const old = id
       ? await tx.pmcEmployee.findFirstOrThrow({ where: { workspaceId, id } })
@@ -217,7 +227,35 @@ const save: RequestHandler = async (req, res) => {
         : Prisma.DbNull;
     let userId = old?.userId;
     const changed = (old?.email || "") !== email;
-    if (email || userId) {
+    if (old && (old.mobile !== data.mobile || !active)) {
+      await tx.$executeRaw`UPDATE "PmcEmployeeLogin" SET "employeeIds"=array_remove("employeeIds",${old.id}) WHERE "mobile"=${old.mobile} AND ${old.id}=ANY("employeeIds")`;
+    }
+    if (modern()) {
+      const identity = { name: data.name, active };
+      if (userId) {
+        await tx.pmcSession.deleteMany({ where: { userId } });
+        await tx.pmcReset.deleteMany({ where: { userId } });
+        await tx.pmcUser.update({
+          where: { id: userId, workspaceId },
+          data: {
+            ...identity,
+            email: userId + "@employee.invalid",
+            passwordHash: "!",
+          },
+        });
+      } else {
+        userId = (
+          await tx.pmcUser.create({
+            data: {
+              ...identity,
+              workspaceId,
+              email: randomBytes(24).toString("hex") + "@employee.invalid",
+              passwordHash: "!",
+            },
+          })
+        ).id;
+      }
+    } else if (email || userId) {
       const values = {
         name: data.name,
         email: email || userId + "@inactive.invalid",
@@ -280,7 +318,7 @@ const save: RequestHandler = async (req, res) => {
       });
     return {
       record: (await present(tx, workspaceId, [row]))[0],
-      invite: email && active && (changed || !old?.active),
+      invite: !modern() && email && active && (changed || !old?.active),
     };
   });
   const invitation = invite ? await sendWelcome(record.email) : undefined;

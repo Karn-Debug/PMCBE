@@ -1,3 +1,5 @@
+import { Resolver } from "node:dns/promises";
+import { TOP_LEVEL_DOMAINS } from "../src/data/top-level-domains.js";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,6 +10,10 @@ import { db } from "../src/config/database.js";
 import { feeSummary } from "../src/services/fee-math.js";
 
 test("PMC workspace workflows", async (t) => {
+  TOP_LEVEL_DOMAINS.add("test");
+  t.mock.method(Resolver.prototype, "resolveMx", async () => [
+    { exchange: "mx.example.test", priority: 1 },
+  ]);
   if (
     !["localhost", "127.0.0.1"].includes(
       new URL(process.env.DATABASE_URL!).hostname,

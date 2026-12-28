@@ -1,3 +1,4 @@
+import { scopes, tag } from "../middleware/workspace-access.js";
 import { Router, type RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -8,10 +9,7 @@ import {
 } from "../generated/prisma/client.js";
 import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
-import {
-  societyNumber,
-  societyRef,
-} from "../services/pmc-society.service.js";
+import { societyNumber, societyRef } from "../services/pmc-society.service.js";
 import {
   write,
   attach,
@@ -73,32 +71,43 @@ function showTask(t: PmcTeamTask, people: Map<string, string>) {
   };
 }
 router.get("/", async (req, res) => {
-  const actor: Actor = res.locals.pmc,
-    workspaceId = actor.workspaceId;
-  const [people, topics, tasks] = await Promise.all([
-    names(db, workspaceId),
-    db.pmcTeamTopic.findMany({
-      where: { workspaceId },
-      orderBy: { name: "asc" },
+  const groups = await Promise.all(
+    scopes(res).map(async (actor) => {
+      const workspaceId = actor.workspaceId;
+      const [people, topics, tasks] = await Promise.all([
+        names(db, workspaceId),
+        db.pmcTeamTopic.findMany({
+          where: { workspaceId },
+          orderBy: { name: "asc" },
+        }),
+        db.pmcTeamTask.findMany({
+          where: {
+            workspaceId,
+            ...(actor.employeeId && !actor.allSocieties
+              ? {
+                  OR: [
+                    { societyNumber: null },
+                    {
+                      societyNumber: {
+                        in: actor.societyIds!.map(societyNumber),
+                      },
+                    },
+                  ],
+                }
+              : {}),
+          },
+          orderBy: { createdAt: "asc" },
+        }),
+      ]);
+      return {
+        topics: topics.map((t) => ({ ...showTopic(t, people), ...tag(actor) })),
+        tasks: tasks.map((t) => ({ ...showTask(t, people), ...tag(actor) })),
+      };
     }),
-    db.pmcTeamTask.findMany({
-      where: {
-        workspaceId,
-        ...(actor.employeeId && !actor.allSocieties
-          ? {
-              OR: [
-                { societyNumber: null },
-                { societyNumber: { in: actor.societyIds!.map(societyNumber) } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: { createdAt: "asc" },
-    }),
-  ]);
+  );
   res.json({
-    topics: topics.map((t) => showTopic(t, people)),
-    tasks: tasks.map((t) => showTask(t, people)),
+    topics: groups.flatMap((g) => g.topics),
+    tasks: groups.flatMap((g) => g.tasks),
   });
 });
 async function saveTopic(
@@ -153,7 +162,7 @@ const topics: RequestHandler = async (req, res) => {
     return showTopic(row, await names(tx, workspaceId));
   });
   if (!result) res.sendStatus(204);
-  else res.status(id ? 200 : 201).json(result);
+  else res.status(id ? 200 : 201).json({ ...result, ...tag(res.locals.pmc) });
 };
 router
   .post("/topics", topics)
@@ -362,7 +371,7 @@ function tasks(op: Operation): RequestHandler {
         );
       return shown;
     });
-    res.status(op === "add" ? 201 : 200).json(result);
+    res.status(op === "add" ? 201 : 200).json({ ...result, ...tag(actor) });
   };
 }
 router

@@ -1,3 +1,5 @@
+import { modern, usernameFor, lockName } from "./company-login.js";
+import { checkContact, validGstin } from "./profile-validation.js";
 import bcrypt from "bcryptjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -22,15 +24,30 @@ const fields = z.strictObject({
     .regex(/^[6-9]\d{9}$/),
   address: z.string().trim().min(1).max(4000),
   size: z.enum(["", "1-11", "12-50", "51-200", "200+"]).optional(),
-  gstin: optionalCode(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/).optional(),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(15, "Enter a valid GST No.")
+    .optional(),
   pan: optionalCode(/^[A-Z]{5}\d{4}[A-Z]$/).optional(),
   registrationNo: z.string().trim().max(40).toUpperCase().optional(),
 });
 const storedFields = z.object(fields.shape);
 type Details = z.infer<typeof fields>;
 function validate(d: Details) {
+  if (d.gstin && !validGstin(d.gstin))
+    throw new z.ZodError([
+      { code: "custom", path: ["gstin"], message: "Enter a valid GST No." },
+    ]);
   if (d.gstin && d.pan && d.gstin.slice(2, 12) !== d.pan)
-    throw new HttpError(400, "GSTIN and PAN do not match.");
+    throw new z.ZodError([
+      {
+        code: "custom",
+        path: ["gstin"],
+        message: "Characters 3 to 12 of the GSTIN must match the PAN.",
+      },
+    ]);
   return d;
 }
 function firm(d: Details) {
@@ -51,6 +68,7 @@ function firm(d: Details) {
 const owner = { role: "pmc", employee: null } as const;
 const columns = {
   id: true,
+  username: true,
   email: true,
   name: true,
   workspaceId: true,
@@ -65,6 +83,7 @@ function present(u: Owner) {
   const d = (u.workspace.firm?.details ?? {}) as Record<string, string>;
   return {
     id: u.id,
+    username: u.username,
     name: u.name,
     email: u.email,
     companyName: d.name || "",
@@ -86,6 +105,7 @@ function application(r: Prisma.PmcAccessRequestGetPayload<{}>) {
   return {
     ...storedFields.parse(r),
     id: r.id,
+    username: null,
     email: r.email,
     workspaceId: null,
     status: r.rejectedAt ? "rejected" : "pending",
@@ -105,6 +125,7 @@ const stale = () =>
 
 export async function requestAccess(input: unknown) {
   const data = validate(fields.parse(input));
+  await checkContact(data);
   // Do not reveal whether the address is already registered. Never overwrite an earlier submission.
   try {
     await write(async (tx) => {
@@ -157,6 +178,7 @@ export async function accounts(input: unknown, exportAll = false) {
     ...(q
       ? {
           OR: [
+            { username: search },
             { name: search },
             { email: search },
             ...["name", "mobile", "gstin", "pan", "registrationNo"].map(
@@ -227,12 +249,12 @@ export async function accounts(input: unknown, exportAll = false) {
 }
 
 async function credentials() {
-  const password = randomBytes(15).toString("base64url");
+  const password = modern() ? "" : randomBytes(15).toString("base64url");
   const token = randomBytes(32).toString("hex");
   return {
     password,
     token,
-    passwordHash: await bcrypt.hash(password, 12),
+    passwordHash: modern() ? "!" : await bcrypt.hash(password, 12),
     invite: {
       tokenHash: hash(token),
       expiresAt: new Date(Date.now() + 86400000),
@@ -252,6 +274,7 @@ async function deliver(user: Owner, creds: Credentials) {
 }
 export async function provision(input: unknown, id?: string) {
   const data = id ? undefined : validate(fields.parse(input));
+  if (data) await checkContact(data);
   const creds = await credentials();
   const result = await write(async (tx) => {
     let details = data;
@@ -282,6 +305,7 @@ export async function provision(input: unknown, id?: string) {
       data: {
         id,
         workspaceId,
+        username: await usernameFor(tx, details.companyName),
         name: details.name,
         email,
         passwordHash: creds.passwordHash,
@@ -351,6 +375,7 @@ export async function update(id: string, input: unknown) {
     .partial()
     .refine((v) => Object.keys(v).length > 0, "Provide at least one field.")
     .parse(input);
+  if (patch.email || patch.gstin) await checkContact(patch);
   const creds = patch.email ? await credentials() : undefined;
   const result = await write(async (tx) => {
     const pending = await tx.pmcAccessRequest.findUnique({ where: { id } });
@@ -379,6 +404,7 @@ export async function update(id: string, input: unknown) {
     });
     const rotate = !!patch.email && patch.email !== u.email;
     if (rotate && !u.active) throw stale();
+    lockName(present(u).companyName, patch.companyName);
     const next = validate({ ...present(u), ...patch });
     const profile = (u.workspace.firm?.details ?? {}) as Record<
       string,

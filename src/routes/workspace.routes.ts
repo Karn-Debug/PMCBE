@@ -20,11 +20,11 @@ import {
 import teamspace from "./teamspace.routes.js";
 import profile from "./profile.routes.js";
 import contract from "./contract.routes.js";
-import { guard } from "../middleware/workspace-access.js";
+import { guard, scopes, selectUpload } from "../middleware/workspace-access.js";
 const router = Router();
 router.use(guard, profile, contract).use("/teamspace", teamspace);
 const upload = multer({
-  limits: { files: 1, fields: 1, fileSize: 25 * 1024 * 1024 },
+  limits: { files: 1, fields: 2, fileSize: 25 * 1024 * 1024 },
 }).single("file");
 const parse: RequestHandler = (req, res, next) =>
   upload(req, res, (e) =>
@@ -48,11 +48,20 @@ function rights(a: Actor, purpose: string) {
     throw new HttpError(403, "File access denied.");
 }
 router.post("/files", parse, async (req, res) => {
-  const actor: Actor = res.locals.pmc,
-    workspaceId = actor.workspaceId;
   const purpose = z
     .enum(["task", "payment", "logo", "signature", "photo"])
     .parse(req.body.purpose);
+  selectUpload(
+    res,
+    req.body.workspaceId,
+    purpose === "task"
+      ? "teamspace"
+      : purpose === "payment"
+        ? "society/billing"
+        : "profile",
+  );
+  const actor: Actor = res.locals.pmc,
+    workspaceId = actor.workspaceId;
   rights(actor, purpose);
   const data = validatedFile(req.file, purpose);
   await db.pmcSharedFile.deleteMany({
@@ -165,54 +174,61 @@ async function dueReminders(actor: Actor) {
   }));
 }
 router.get("/notifications", async (_req, res) => {
-  const actor: Actor = res.locals.pmc;
-  const scope = { workspaceId: actor.workspaceId, userId: actor.id };
-  const [reminders, events] = await Promise.all([
-    dueReminders(actor),
-    db.pmcEvent.findMany({
-      where: {
-        ...scope,
-        NOT: { id: { startsWith: "due:" } },
-        ...(!actor.modules?.includes("teamspace")
-          ? { link: { not: "/teamspace" } }
-          : {}),
-      },
-      orderBy: { createdAt: "desc" },
-      take: 100,
+  const groups = await Promise.all(
+    scopes(res).map(async (actor) => {
+      const scope = { workspaceId: actor.workspaceId, userId: actor.id };
+      const [reminders, events] = await Promise.all([
+        dueReminders(actor),
+        db.pmcEvent.findMany({
+          where: {
+            ...scope,
+            NOT: { id: { startsWith: "due:" } },
+            ...(!actor.modules?.includes("teamspace")
+              ? { link: { not: "/teamspace" } }
+              : {}),
+          },
+          orderBy: { createdAt: "desc" },
+          take: 100,
+        }),
+      ]);
+      const receipts = reminders.length
+        ? await db.pmcEvent.findMany({
+            where: { ...scope, id: { in: reminders.map((r) => r.id) } },
+            select: { id: true, readAt: true },
+          })
+        : [];
+      const read = new Map(receipts.map((e) => [e.id, e.readAt]));
+      return [
+        ...reminders.map((r) => ({ ...r, readAt: read.get(r.id) ?? null })),
+        ...events.filter((e) => !e.societyId || canSee(actor, e.societyId)),
+      ];
     }),
-  ]);
-  const receipts = reminders.length
-    ? await db.pmcEvent.findMany({
-        where: { ...scope, id: { in: reminders.map((r) => r.id) } },
-        select: { id: true, readAt: true },
-      })
-    : [];
-  const read = new Map(receipts.map((e) => [e.id, e.readAt]));
-  res.json([
-    ...reminders.map((r) => ({ ...r, readAt: read.get(r.id) ?? null })),
-    ...events.filter((e) => !e.societyId || canSee(actor, e.societyId)),
-  ]);
+  );
+  res.json(groups.flat());
 });
 router.post("/notifications/read", async (req, res) => {
-  const actor: Actor = res.locals.pmc;
-  const ids = z.array(z.string()).max(200).parse(req.body?.ids);
-  const readAt = new Date();
-  if (ids.some((id) => id.startsWith("due:"))) {
-    const data = (await dueReminders(actor))
-      .filter((r) => ids.includes(r.id))
-      .map((r) => ({ ...r, readAt }));
-    if (data.length)
-      await db.pmcEvent.createMany({ data, skipDuplicates: true });
-  }
-  await db.pmcEvent.updateMany({
-    where: {
-      workspaceId: actor.workspaceId,
-      userId: actor.id,
-      id: { in: ids },
-      readAt: null,
-    },
-    data: { readAt },
-  });
+  await Promise.all(
+    scopes(res).map(async (actor) => {
+      const ids = z.array(z.string()).max(200).parse(req.body?.ids);
+      const readAt = new Date();
+      if (ids.some((id) => id.startsWith("due:"))) {
+        const data = (await dueReminders(actor))
+          .filter((r) => ids.includes(r.id))
+          .map((r) => ({ ...r, readAt }));
+        if (data.length)
+          await db.pmcEvent.createMany({ data, skipDuplicates: true });
+      }
+      await db.pmcEvent.updateMany({
+        where: {
+          workspaceId: actor.workspaceId,
+          userId: actor.id,
+          id: { in: ids },
+          readAt: null,
+        },
+        data: { readAt },
+      });
+    }),
+  );
   res.sendStatus(204);
 });
 router.get("/societies/:id/activity", async (req, res) => {

@@ -1,3 +1,4 @@
+import { tag } from "../middleware/workspace-access.js";
 import { Router, type RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -45,13 +46,14 @@ router.put("/societies/:id/committee", async (req, res) => {
     [{ id: req.params.id, fields: { committee }, updatedAt }],
     res.locals.pmc,
   );
-  res.json(saved);
+  res.json({ ...saved, ...tag(res.locals.pmc) });
 });
 const terms = ["/societies/:id/terms", "/terms/standard"];
 const htmlOptions: sanitize.IOptions = {
   allowedTags: [
     ...sanitize.defaults.allowedTags,
     "img",
+    "iframe",
     "font",
     "u",
     "s",
@@ -62,7 +64,14 @@ const htmlOptions: sanitize.IOptions = {
   ],
   allowedAttributes: {
     "*": ["style", "dir", "align", "class"],
-    a: ["href", "title"],
+    a: ["href", "title", "name", "id"],
+    h1: ["id"],
+    h2: ["id"],
+    h3: ["id"],
+    h4: ["id"],
+    h5: ["id"],
+    h6: ["id"],
+    iframe: ["src", "width", "height", "title", "allowfullscreen"],
     img: ["src", "width", "height", "alt"],
     td: ["colspan", "rowspan"],
     th: ["colspan", "rowspan"],
@@ -71,16 +80,31 @@ const htmlOptions: sanitize.IOptions = {
   },
   allowedClasses: { "*": ["terms-page-break"] },
   allowedSchemes: ["https", "http", "mailto"],
-  allowedSchemesByTag: { img: ["https", "data"] },
+  allowedIframeHostnames: [
+    "youtube.com",
+    "www.youtube.com",
+    "www.youtube-nocookie.com",
+    "player.vimeo.com",
+  ],
+  allowedSchemesByTag: { img: ["https", "data"], iframe: ["https"] },
   exclusiveFilter: (f) =>
-    f.tag === "img" &&
-    !/^https:\/\/|^data:image\/(png|jpe?g|webp|gif);base64,/i.test(
-      f.attribs.src || "",
-    ),
+    (f.tag === "iframe" &&
+      !/^https:\/\/(?:(?:www\.)?youtube\.com\/embed\/|www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)[\w-]+(?:[?#][^\s]*)?$/i.test(
+        f.attribs.src || "",
+      )) ||
+    (f.tag === "img" &&
+      !/^https:\/\/|^data:image\/(png|jpe?g|webp|gif);base64,/i.test(
+        f.attribs.src || "",
+      )),
   allowedStyles: {
     "*": {
       color: [/^[\w#(),.%\s-]+$/],
       "background-color": [/^[\w#(),.%\s-]+$/],
+      "line-height": [/^(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|em|rem|%)?$/],
+      "margin-left": [
+        /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|em|rem|%|cm|mm|in)?$/,
+      ],
+      "padding-left": [/^(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|em|rem|%|cm|mm|in)?$/],
       "font-size": [/^[\d.]+(px|em|pt|%)$/],
       "font-family": [/^[\w ,"'-]+$/],
       "text-align": [/^(left|right|center|justify)$/],

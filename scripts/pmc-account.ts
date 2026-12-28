@@ -1,3 +1,4 @@
+import { usernameFor } from "../src/services/company-login.js";
 import bcrypt from "bcryptjs";
 import { PmcAccountRole } from "../src/generated/prisma/enums.js";
 import { z } from "zod";
@@ -27,17 +28,23 @@ try {
     create: { id: workspaceId },
     update: {},
   });
-  const user = await db.pmcUser.upsert({
-    where: { email },
-    create: {
-      workspaceId,
-      role,
-      email,
-      passwordHash: await bcrypt.hash(password, 12),
-      name: process.env.PMC_NAME || "PMC Admin",
-    },
-    update: {},
-  });
+  const user = await db.$transaction(async (tx) =>
+    tx.pmcUser.upsert({
+      where: { email },
+      create: {
+        workspaceId,
+        role,
+        username:
+          role === "pmc"
+            ? await usernameFor(tx, process.env.PMC_NAME || "PMC Admin")
+            : null,
+        email,
+        passwordHash: await bcrypt.hash(password, 12),
+        name: process.env.PMC_NAME || "PMC Admin",
+      },
+      update: {},
+    }),
+  );
   if (
     process.argv.includes("--with-demo-societies") &&
     !(await db.pmcSociety.count({ where: { workspaceId } }))
@@ -51,7 +58,7 @@ try {
       await createSociety(workspaceId, data);
     }
   }
-  console.log("Local portal account ready:", email);
+  console.log("Local portal account ready:", user.username || email);
 } finally {
   await db.$disconnect();
 }

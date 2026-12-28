@@ -1045,6 +1045,7 @@ model PmcReset {
   attempts Int @default(0)
 }
 model PmcUser {
+  username String? @unique
   loginInvite PmcLoginInvite?
   employee PmcEmployee?
   role PmcAccountRole @default(pmc)
@@ -1605,6 +1606,15 @@ model PmcAccessRequest {
   @@index([rejectedAt, createdAt])
 }
 
+model PmcEmployeeLogin {
+  id String @id
+  mobile String
+  employeeIds String[]
+  codeHash String?
+  attempts Int @default(0)
+  expiresAt DateTime
+  @@index([expiresAt])
+}
 model PmcLoginInvite {
   userId String @id
   user PmcUser @relation(fields:[userId], references:[id], onDelete:Cascade)

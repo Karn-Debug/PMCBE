@@ -85,6 +85,7 @@ export async function listTenders(workspaceId: string) {
     select: {
       id: true,
       stage: true,
+      closesAt: true,
       updatedAt: true,
       society: { select: brief },
       invitations: { where: { cycle: "active" }, select: { signedAt: true } },
@@ -201,7 +202,12 @@ export async function approvedPdf(workspaceId: string, id: string) {
   const t = await owned(workspaceId, id);
   if (!t.closesAt || t.selected === null)
     throw new HttpError(409, "Approve a form first.");
-  return tenderPdf(tenderDetails(t.society), approvedForm(t), t.closesAt);
+  return tenderPdf(
+    tenderDetails(t.society),
+    approvedForm(t),
+    t.closesAt,
+    t.selected,
+  );
 }
 export async function lockTender(tx: Prisma.TransactionClient, id: string) {
   await tx.$queryRaw`SELECT id FROM "PmcTender" WHERE id=${id} FOR UPDATE`;
@@ -259,7 +265,12 @@ export async function floatTender(
     return tender;
   });
   const details = tenderDetails(t.society);
-  const pdf = await tenderPdf(details, approvedForm(t), t.closesAt!);
+  const pdf = await tenderPdf(
+    details,
+    approvedForm(t),
+    t.closesAt!,
+    t.selected,
+  );
   const recipients = await db.pmcTenderInvitation.findMany({
     where: { tenderId: id, cycle: "active", developerId: { in: developerIds } },
   });
@@ -547,7 +558,7 @@ export async function resend(
     );
   mailSettings();
   const details = tenderDetails(t.society),
-    pdf = await tenderPdf(details, approvedForm(t), t.closesAt);
+    pdf = await tenderPdf(details, approvedForm(t), t.closesAt, t.selected);
   const token = randomBytes(32).toString("hex");
   const claim = await db.pmcTenderInvitation.updateMany({
     where: {

@@ -8,15 +8,18 @@ import { hash } from "../utils/crypto.js";
 import { HttpError } from "../utils/http-error.js";
 
 // Keep previously issued sessions usable through the original API during rollout.
-function sessionCookie(req: Request) {
+export function sessionCookie(req: Request) {
   const legacy = req.baseUrl === "/api/atelier";
   return {
     cookie: legacy ? "atelier_session" : "pmc_session",
     options: { ...cookieOptions, path: legacy ? "/api/atelier" : "/api/pmc" },
   };
 }
+import { modern, usernameInput } from "../services/company-login.js";
+import { employeeSession } from "./employee-login.controller.js";
 import { access } from "../middleware/workspace-access.js";
 const publicFields = {
+  username: true,
   role: true,
   id: true,
   email: true,
@@ -27,11 +30,21 @@ const credentials = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1).max(128),
 });
-const invalid = () => new HttpError(401, "Email or password is incorrect.");
+const invalid = () =>
+  new HttpError(
+    401,
+    modern()
+      ? "Username or password is incorrect."
+      : "Email or password is incorrect.",
+  );
 export async function login(req: Request, res: Response) {
-  const { email, password } = credentials.parse(req.body);
+  const username = usernameInput(req.body);
+  if (!username && modern()) throw invalid();
+  const password = credentials.shape.password.parse(req.body?.password);
   const user = await db.pmcUser.findUnique({
-    where: { email },
+    where: username
+      ? { username, employee: null }
+      : { email: credentials.shape.email.parse(req.body?.email) },
     include: { loginInvite: true },
   });
   if (
@@ -43,6 +56,7 @@ export async function login(req: Request, res: Response) {
   await signIn(req, res, user);
 }
 export async function invitationLogin(req: Request, res: Response) {
+  if (modern()) throw expired();
   const { email, token } = z
     .object({
       email: credentials.shape.email,
@@ -58,6 +72,39 @@ const expired = () =>
     401,
     "This link is invalid or expired. Use Forgot password to set a new password.",
   );
+const inviteInput = z.object({
+  email: credentials.shape.email,
+  token: z.string().regex(/^[a-f0-9]{64}$/),
+});
+async function lookupInvite(input: unknown) {
+  const parsed = inviteInput.safeParse(input);
+  if (!parsed.success) throw expired();
+  const { email, token } = parsed.data;
+  const user = await db.pmcUser.findFirst({
+    where: {
+      email,
+      active: true,
+      employee: null,
+      username: { not: null },
+      loginInvite: { tokenHash: hash(token), expiresAt: { gt: new Date() } },
+    },
+  });
+  if (!user) throw expired();
+  return { user, inviteHash: hash(token) };
+}
+export async function invitation(req: Request, res: Response) {
+  const { user } = await lookupInvite(req.body);
+  res.json({ name: user.name, username: user.username });
+}
+export async function setPassword(req: Request, res: Response) {
+  const { user, inviteHash } = await lookupInvite(req.body);
+  const password = z
+    .string()
+    .min(10)
+    .refine((p) => Buffer.byteLength(p) <= 72, "Use at most 72 UTF-8 bytes.")
+    .parse(req.body.password);
+  await signIn(req, res, user, inviteHash, await bcrypt.hash(password, 12));
+}
 async function signIn(
   req: Request,
   res: Response,
@@ -68,8 +115,10 @@ async function signIn(
     role: string;
     workspaceId: string;
     passwordHash: string;
+    username: string | null;
   },
   inviteHash?: string,
+  newPasswordHash?: string,
 ) {
   const { cookie, options } = sessionCookie(req);
   const token = randomBytes(32).toString("hex");
@@ -79,7 +128,7 @@ async function signIn(
     const rows = await tx.$queryRaw<
       { id: string }[]
     >`SELECT id FROM "PmcUser" WHERE id=${user.id} AND active=true AND "passwordHash"=${user.passwordHash} AND email=${user.email} FOR UPDATE`;
-    if (!rows.length) throw invalid();
+    if (!rows.length) throw inviteHash ? expired() : invalid();
     if (inviteHash) {
       const claimed = await tx.pmcLoginInvite.updateMany({
         where: {
@@ -90,6 +139,15 @@ async function signIn(
         data: { tokenHash: null },
       });
       if (!claimed.count) throw expired();
+      if (newPasswordHash) {
+        await tx.pmcUser.update({
+          where: { id: user.id },
+          data: { passwordHash: newPasswordHash },
+        });
+        await tx.pmcLoginInvite.delete({ where: { userId: user.id } });
+        await tx.pmcReset.deleteMany({ where: { userId: user.id } });
+        await tx.pmcSession.deleteMany({ where: { userId: user.id } });
+      }
     }
     await tx.pmcSession.deleteMany({
       where: {
@@ -107,16 +165,15 @@ async function signIn(
       },
     });
   });
-  res
-    .cookie(cookie, token, options)
-    .json({
-      ...permissions,
-      role: user.role,
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      workspaceId: user.workspaceId,
-    });
+  res.cookie(cookie, token, options).json({
+    ...permissions,
+    role: user.role,
+    id: user.id,
+    name: user.name,
+    username: user.username,
+    email: user.email,
+    workspaceId: user.workspaceId,
+  });
 }
 export async function authenticate(
   req: Request,
@@ -127,11 +184,19 @@ export async function authenticate(
   const token = req.cookies[cookie];
   if (typeof token !== "string")
     throw new HttpError(401, "Sign in to continue.");
+  if (token.startsWith("emp_")) {
+    const actors = await employeeSession(token);
+    if (!actors.length)
+      throw new HttpError(401, "Your session has expired. Sign in again.");
+    res.locals.companies = actors;
+    res.locals.pmc = actors[0];
+    return next();
+  }
   const session = await db.pmcSession.findFirst({
     where: {
       id: hash(token),
       expiresAt: { gt: new Date() },
-      user: { active: true },
+      user: { active: true, ...(modern() && { employee: null }) },
     },
     select: { user: { select: publicFields } },
   });
@@ -142,7 +207,11 @@ export async function authenticate(
 }
 export async function logout(req: Request, res: Response) {
   const { cookie, options } = sessionCookie(req);
-  if (req.cookies[cookie])
+  if (req.cookies[cookie]?.startsWith("emp_"))
+    await db.pmcEmployeeLogin.deleteMany({
+      where: { id: hash(req.cookies[cookie]) },
+    });
+  else if (req.cookies[cookie])
     await db.pmcSession.deleteMany({
       where: { id: hash(req.cookies[cookie]) },
     });

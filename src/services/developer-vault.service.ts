@@ -67,7 +67,15 @@ function asDeveloper(row: PmcDeveloper) {
   const profile = Object.fromEntries(
     profileKeys.filter((key) => row[key] != null).map((key) => [key, row[key]]),
   );
-  return { id, name, email, gstin, profile, updatedAt: row.updatedAt };
+  return {
+    id,
+    name,
+    email,
+    gstin,
+    profile,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
 }
 export async function listDevelopers(workspaceId: string) {
   const rows = await db.pmcDeveloper.findMany({
@@ -103,19 +111,25 @@ export async function saveDeveloper(
     : await db.pmcDeveloper.create({ data: { ...data, workspaceId } });
   return asDeveloper(row);
 }
-export async function exportDevelopers(workspaceId: string) {
-  const rows = await listDevelopers(workspaceId);
+export async function exportDevelopers(
+  rows: (ReturnType<typeof asDeveloper> & { companyName: string })[],
+) {
   const book = new ExcelJS.Workbook(),
     sheet = book.addWorksheet("Developer vault");
-  sheet.columns = keys.map((k) => ({
+  const columns = keys.map((k) => ({
     header: developerColumns[k],
     key: k,
     width: ["name", "email", "registeredAddress", "portfolio"].includes(k)
       ? 40
       : 25,
   }));
+  sheet.columns =
+    new Set(rows.map((r) => r.companyName)).size > 1
+      ? [...columns, { header: "PMC consultant", key: "consultant", width: 30 }]
+      : columns;
   for (const row of rows)
     sheet.addRow({
+      consultant: row.companyName,
       ...row.profile,
       name: row.name,
       email: row.email,

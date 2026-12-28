@@ -1,3 +1,8 @@
+import {
+  sendOtp,
+  verifyOtp,
+  employeeReply,
+} from "../controllers/employee-login.controller.js";
 import accounts from "./pmc-accounts.routes.js";
 import { Router } from "express";
 import multer from "multer";
@@ -19,6 +24,10 @@ const reportFile = multer({
   limits: { fileSize: 4 * 1024 * 1024, fields: 0, files: 1 },
 }).single("file");
 router.use(accounts);
+router.post("/auth/invitation", loginLimit, auth.invitation);
+router.post("/auth/set-password", loginLimit, auth.setPassword);
+router.post("/auth/employee/send-otp", loginLimit, sendOtp);
+router.post("/auth/employee/verify-otp", loginLimit, verifyOtp);
 router.post("/auth/invitation-login", loginLimit, auth.invitationLogin);
 router.post("/auth/login", loginLimit, auth.login);
 router.post("/auth/forgot-password", resetLimit, beginReset);
@@ -30,7 +39,11 @@ import workspace from "./workspace.routes.js";
 router.use(workspace);
 router.use(procurementRoutes);
 router.use(registerRoutes);
-router.get("/auth/me", (_req, res) => res.json(res.locals.pmc));
+router.get("/auth/me", (_req, res) =>
+  res.json(
+    res.locals.companies ? employeeReply(res.locals.companies) : res.locals.pmc,
+  ),
+);
 router.get("/societies", societies.list);
 router.post("/societies", societies.create);
 router.patch("/societies", societies.update);

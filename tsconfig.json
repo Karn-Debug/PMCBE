@@ -9,6 +9,7 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
+    "allowJs": true,
     "resolveJsonModule": true
   },
   "include": ["src/**/*.ts"]

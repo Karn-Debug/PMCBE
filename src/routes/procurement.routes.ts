@@ -7,7 +7,7 @@ import * as service from "../services/procurement.service.js";
 import { assessBid, researchBid } from "../services/bid-review.service.js";
 const parser = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 0 },
+  limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 1 },
 }).single("file");
 const upload: RequestHandler = (req, res, next) =>
   parser(req, res, (e) =>

@@ -1,3 +1,4 @@
+import { scopes } from "../middleware/workspace-access.js";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { db } from "../config/database.js";
@@ -19,13 +20,14 @@ import {
 } from "../services/society-register.service.js";
 
 export async function portfolio(_req: Request, res: Response) {
-  res.json(
-    await registerLists(
-      res.locals.pmc.workspaceId,
-      undefined,
-      res.locals.pmc,
-    ),
+  const lists = await Promise.all(
+    scopes(res).map((a) => registerLists(a.workspaceId, undefined, a)),
   );
+  res.json({
+    premises: lists.flatMap((l) => l.premises),
+    documents: lists.flatMap((l) => l.documents),
+    meetings: lists.flatMap((l) => l.meetings),
+  });
 }
 const scope = (req: Request, res: Response) => ({
   id: String(req.params.recordId),

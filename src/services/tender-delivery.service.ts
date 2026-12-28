@@ -1,103 +1,28 @@
-import PDFDocument from "pdfkit";
-import { createRequire } from "node:module";
+import { multilingualSheet } from "./multilingual-sheet.js";
+import { tenderPdf as approvedSheet } from "./approved-sheet.js";
 import { HttpError } from "../utils/http-error.js";
 import type { TenderForm } from "./procurement-form.service.js";
-import {
-  submissionDeadline,
-  type TenderDetails,
-} from "./issued-tender.service.js";
+import { issuedForm, type TenderDetails } from "./issued-tender.service.js";
 import { invitationHtml } from "./tender-invitation.service.js";
-const require = createRequire(import.meta.url);
-export function tenderPdf(
+export async function tenderPdf(
   society: TenderDetails,
   form: TenderForm,
   closesAt: Date,
+  selected: number | null,
 ) {
-  const doc = new PDFDocument({
-    size: "A4",
-    margins: { top: 46, left: 48, right: 48, bottom: 50 },
-    bufferPages: true,
-    info: {
-      Title: "Redevelopment tender · " + society.name,
-      Author: "Stallion PMC",
+  const issued = issuedForm(society, form);
+  if (/[\u0900-\u097f]/.test(JSON.stringify(issued)))
+    return multilingualSheet(society, issued, closesAt, (selected ?? 0) + 1);
+  const sheet = await approvedSheet(
+    {
+      selected: selected ?? 0,
+      societyId: society.reference,
+      society: { societyName: society.name },
+      closesAt,
     },
-  });
-  const chunks: Buffer[] = [];
-  const result = new Promise<Buffer>((resolve, reject) => {
-    doc.on("data", (c) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
-  });
-  doc.registerFont(
-    "Regular",
-    require.resolve("@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff"),
+    issued,
   );
-  doc.registerFont(
-    "Bold",
-    require.resolve("@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff"),
-  );
-  doc.registerFont(
-    "Devanagari",
-    require.resolve("@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff"),
-  );
-  function paragraph(text: string, size = 10, bold = false, color = "#213852") {
-    const parts = text
-      .replace(/₹/g, "INR ")
-      .split(/([\u0900-\u097f\u200c\u200d]+)/)
-      .filter(Boolean);
-    doc.fontSize(size).fillColor(color);
-    parts.forEach((part, i) =>
-      doc
-        .font(
-          /[\u0900-\u097f]/.test(part)
-            ? "Devanagari"
-            : bold
-              ? "Bold"
-              : "Regular",
-        )
-        .text(part, { continued: i < parts.length - 1 }),
-    );
-    doc.moveDown(0.45);
-  }
-  paragraph("STALLION  /  PMC", 12, true, "#245e91");
-  paragraph("Redevelopment tender · " + society.reference, 12, true);
-  paragraph(society.name, 22, true);
-  if (society.location) paragraph(society.location, 11);
-  if (society.property) paragraph(society.property, 10);
-  paragraph("Submission deadline · " + submissionDeadline(closesAt), 11, true);
-  paragraph("Submission and evaluation", 15, true);
-  for (const term of form.terms) paragraph(term);
-  for (const section of ["Technical bid", "Financial bid"]) {
-    doc.addPage();
-    paragraph(section, 20, true);
-    for (const [i, f] of form.fields
-      .filter((f) => f.section === section)
-      .entries()) {
-      if (doc.y > doc.page.height - 125) doc.addPage();
-      paragraph(i + 1 + ". " + f.label, 11, true);
-      paragraph(
-        f.guidance +
-          (f.kind === "document" ? "  [PDF attachment]" : "") +
-          (f.required ? "" : "  [Optional]"),
-      );
-    }
-  }
-  const range = doc.bufferedPageRange();
-  for (let i = 0; i < range.count; i++) {
-    doc.switchToPage(i);
-    doc
-      .font("Regular")
-      .fontSize(8)
-      .fillColor("#53687e")
-      .text(
-        "Stallion PMC   /   " + (i + 1) + " of " + range.count,
-        48,
-        doc.page.height - 39,
-        { lineBreak: false },
-      );
-  }
-  doc.end();
-  return result;
+  return Buffer.from(sheet.output("arraybuffer"));
 }
 
 export function mailSettings() {

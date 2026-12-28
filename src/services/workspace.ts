@@ -4,6 +4,7 @@ import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
 export type Tx = Prisma.TransactionClient;
 export type Actor = {
+  companyName?: string;
   id: string;
   name: string;
   workspaceId: string;

@@ -1,3 +1,5 @@
+import { Resolver } from "node:dns/promises";
+import { TOP_LEVEL_DOMAINS } from "../src/data/top-level-domains.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
@@ -8,6 +10,10 @@ import { db } from "../src/config/database.js";
 import catalogue from "../src/data/global-permissions.json" with { type: "json" };
 
 test("PMC company requests, owner access and admin lifecycle", async (t) => {
+  TOP_LEVEL_DOMAINS.add("test");
+  t.mock.method(Resolver.prototype, "resolveMx", async () => [
+    { exchange: "mx.example.test", priority: 1 },
+  ]);
   if (new URL(process.env.DATABASE_URL!).hostname !== "127.0.0.1")
     return t.skip("Local QA only");
   const uid = randomUUID();
@@ -155,10 +161,15 @@ test("PMC company requests, owner access and admin lifecycle", async (t) => {
     .patch(admin + "/" + id)
     .set(headers)
     .send({ name: "Asha", companyName: "Updated " + uid })
+    .expect(409);
+  await request(app)
+    .patch(admin + "/" + id)
+    .set(headers)
+    .send({ name: "Asha" })
     .expect(200);
   assert.equal((await get("/" + id)).body.name, "Asha");
   const exported = await get(
-    "/export?status=active&q=" + encodeURIComponent("updated " + uid),
+    "/export?status=active&q=" + encodeURIComponent(approved.user.username),
   )
     .buffer(true)
     .parse((r, done) => {

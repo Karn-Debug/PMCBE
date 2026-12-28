@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { modern, usernameInput } from "../services/company-login.js";
 import { sendCode } from "../services/account-mail.js";
 import { mailReady } from "../services/workspace-mail.js";
 import { randomBytes, randomInt } from "node:crypto";
@@ -28,14 +29,19 @@ function localResetCode() {
 export async function beginReset(req: Request, res: Response) {
   const deliver = mailReady();
   const code = deliver ? String(randomInt(100000, 1000000)) : localResetCode();
-  const email = z.email().toLowerCase().parse(req.body?.email);
+  const username = usernameInput(req.body);
+  const email =
+    username || modern()
+      ? null
+      : z.email().toLowerCase().parse(req.body?.email);
   const challenge = randomBytes(32).toString("hex");
   const issued = await db.$transaction(async (tx) => {
     // Serialize issuance with email changes and deactivation so a code sent
     // to the old mailbox cannot reset the new owner's credentials.
     const [user] = await tx.$queryRaw<
-      { id: string }[]
-    >`SELECT id FROM "PmcUser" WHERE email=${email} AND active=true FOR UPDATE`;
+      { id: string; email: string }[]
+    >`SELECT id,email FROM "PmcUser" u WHERE active AND
+      ((username=${username} AND NOT EXISTS (SELECT 1 FROM "PmcEmployee" WHERE "userId"=u.id)) OR email=${email}) FOR UPDATE`;
     if (!user) return false;
     const data = {
       tokenHash: hash(challenge) + "." + hash(challenge + ":" + code),
@@ -47,9 +53,18 @@ export async function beginReset(req: Request, res: Response) {
       create: { userId: user.id, ...data },
       update: data,
     });
-    return true;
+    return user.email;
   });
-  if (issued && deliver) await sendCode(email, code);
+  if (issued && deliver) {
+    try {
+      await sendCode(issued, code);
+    } catch {
+      await db.pmcReset.deleteMany({
+        where: { tokenHash: { startsWith: hash(challenge) + "." } },
+      });
+      console.error("Unable to deliver PMC password reset code.");
+    }
+  }
   res.json({ challenge });
 }
 export async function finishReset(req: Request, res: Response) {
@@ -72,7 +87,7 @@ export async function finishReset(req: Request, res: Response) {
     tokenHash,
     expiresAt: { gt: new Date() },
     attempts: { lt: 5 },
-    user: { active: true },
+    user: { active: true, ...(modern() ? { employee: null } : {}) },
   };
   if (!(await db.pmcReset.findFirst({ where }))) {
     await db.pmcReset.updateMany({

@@ -1,10 +1,8 @@
+import { selectUpload } from "../middleware/workspace-access.js";
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import { HttpError } from "../utils/http-error.js";
-import {
-  findSociety,
-  societyNumber,
-} from "../services/pmc-society.service.js";
+import { findSociety, societyNumber } from "../services/pmc-society.service.js";
 import { importRegister } from "../services/register-import.service.js";
 import * as c from "../controllers/society-register.controller.js";
 
@@ -51,14 +49,15 @@ const scope: RequestHandler = async (req, res, next) => {
   next();
 };
 const ingest: RequestHandler = async (req, res) => {
+  if (!res.locals.societyNumber) {
+    selectUpload(res, req.body?.workspaceId, "societies");
+    if (res.locals.pmc.employeeId && !res.locals.pmc.allSocieties)
+      throw new HttpError(403, "All societies access is required.");
+  }
   if (!req.file)
     throw new HttpError(400, "Choose an Excel workbook or PDF list.");
   res.json(
-    await importRegister(
-      res.locals.pmc,
-      res.locals.societyNumber,
-      req.file,
-    ),
+    await importRegister(res.locals.pmc, res.locals.societyNumber, req.file),
   );
 };
 router.get("/registers", c.portfolio);

@@ -27,11 +27,9 @@ const authorized: RequestHandler = (req, res, next) => {
 };
 router.post("/auth/request-access", limit(15), async (req, res) => {
   await accounts.requestAccess(req.body);
-  res
-    .status(202)
-    .json({
-      message: "Request received. New applications are reviewed by Stallion.",
-    });
+  res.status(202).json({
+    message: "Request received. New applications are reviewed by Stallion.",
+  });
 });
 router.use("/admin/users", limit(300), authorized, admin);
 admin.get("/", async (req, res) => {
@@ -61,10 +59,11 @@ admin.get("/export", async (req, res) => {
     "Rejection reason",
     "Account ID",
     "Workspace ID",
+    "Username",
   ];
-  const widths = [32, 26, 38, 17, 16, 46, 14, 23, 17, 24, 25, 38, 34, 40];
+  const widths = [32, 26, 38, 17, 16, 46, 14, 23, 17, 24, 25, 38, 34, 40, 32];
   sheet.columns = labels.map((header, i) => ({ header, width: widths[i] }));
-  sheet.autoFilter = "A1:N1";
+  sheet.autoFilter = "A1:O1";
   for (const r of rows) {
     const row = sheet.addRow([
       r.companyName,
@@ -81,6 +80,7 @@ admin.get("/export", async (req, res) => {
       r.reason,
       r.id,
       r.workspaceId,
+      r.username,
     ]);
     row.alignment = { vertical: "middle", wrapText: true };
     if (row.number % 2 === 0)

@@ -1,8 +1,8 @@
-import type { RequestHandler } from "express";
+import type { RequestHandler, Response } from "express";
 import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
 import { canSee, type Actor } from "../services/workspace.js";
-import { societyRef } from "../services/pmc-society.service.js";
+import { societyNumber, societyRef } from "../services/pmc-society.service.js";
 import { modules } from "../routes/profile.routes.js";
 export async function access(id: string) {
   const employee = await db.pmcEmployee.findUnique({
@@ -27,19 +27,104 @@ export async function access(id: string) {
     allSocieties,
   };
 }
+export function scopes(res: Response): Actor[] {
+  return res.locals.scopes ?? [res.locals.pmc];
+}
+export function tag(actor: Actor) {
+  return {
+    workspaceId: actor.workspaceId,
+    companyName: actor.companyName ?? "",
+  };
+}
+export function selectScope(
+  res: Response,
+  requested: unknown,
+  choices = scopes(res),
+) {
+  if (requested === undefined || requested === "") {
+    if (choices.length !== 1) throw new HttpError(400, "Choose a PMC company.");
+    res.locals.pmc = choices[0];
+  } else {
+    const found = choices.find((a) => a.workspaceId === requested);
+    if (!found)
+      throw new HttpError(403, "You do not have access to this company.");
+    res.locals.pmc = found;
+  }
+  res.locals.scopes = [res.locals.pmc];
+}
+export function selectUpload(
+  res: Response,
+  workspace: unknown,
+  module: string,
+) {
+  selectScope(
+    res,
+    workspace,
+    scopes(res).filter((a) => !a.employeeId || a.modules?.includes(module)),
+  );
+}
+const missing = () => new HttpError(404, "Record not found.");
+// A record's stored workspace takes precedence over any client supplied id.
+async function resolveRecord(
+  root: string,
+  id: string,
+  part: string,
+  ids: string[],
+) {
+  const where = { id, workspaceId: { in: ids } },
+    select = { workspaceId: true };
+  let row;
+  if (root === "teamspace" && part === "tasks")
+    row = await db.pmcTeamTask.findFirst({ where, select });
+  else if (root === "teamspace" && part === "topics")
+    row = await db.pmcTeamTopic.findFirst({ where, select });
+  else if (root === "developers")
+    row = await db.pmcDeveloper.findFirst({ where, select });
+  else if (root === "permission-masters")
+    row = await db.pmcPermissionMaster.findFirst({ where, select });
+  else if (root === "files")
+    row = await db.pmcSharedFile.findFirst({ where, select });
+  else if (root === "tenders")
+    row = (
+      await db.pmcTender.findFirst({
+        where: { id, society: { workspaceId: { in: ids } } },
+        select: { society: { select } },
+      })
+    )?.society;
+  else if (root === "societies")
+    row = await db.pmcSociety.findFirst({
+      where: {
+        number: societyNumber(id.toUpperCase()),
+        workspaceId: { in: ids },
+      },
+      select,
+    });
+  if (!row) throw missing();
+  return row.workspaceId;
+}
 export const guard: RequestHandler = async (req, res, next) => {
-  const actor: Actor = res.locals.pmc;
-  Object.assign(actor, await access(actor.id));
-  if (!actor.employeeId) return next();
-  const has = (key: string) => actor.modules!.includes(key);
-  const deny = () => {
+  const current: Actor = res.locals.pmc;
+  if (!res.locals.companies) {
+    const [rights, firm] = await Promise.all([
+      access(current.id),
+      db.pmcFirm.findUnique({
+        where: { workspaceId: current.workspaceId },
+        select: { details: true },
+      }),
+    ]);
+    Object.assign(current, rights, {
+      companyName: (firm?.details as { name?: string })?.name || current.name,
+    });
+  }
+  const [, resource, rawId, rawPart, sub] = req.path.split("/");
+  const root = resource.toLowerCase(),
+    id = rawId ? decodeURIComponent(rawId) : "",
+    part = rawPart ? decodeURIComponent(rawPart) : "",
+    area = part.toLowerCase();
+  const read = req.method === "GET" || req.method === "HEAD";
+  const deny = (): never => {
     throw new HttpError(403, "You do not have access to this module.");
   };
-  const society = (id: string) => {
-    if (!canSee(actor, id)) throw new HttpError(404, "Society not found.");
-  };
-  const [, root, id, area, sub] = req.path.toLowerCase().split("/");
-  const read = req.method === "GET" || req.method === "HEAD";
   const allowed: Record<string, string> = {
     employees: "profile",
     profile: "profile",
@@ -49,10 +134,112 @@ export const guard: RequestHandler = async (req, res, next) => {
     terms: "society/pmc-engagement",
     places: "societies",
   };
-  if (root in allowed && !has(allowed[root])) deny();
+  const needed = allowed[root];
+  const companies: Actor[] = res.locals.companies ?? [current];
+  let choices = companies.filter(
+    (a) => !a.employeeId || !needed || a.modules?.includes(needed),
+  );
+  if (
+    root === "societies" &&
+    req.method === "POST" &&
+    (!id || id.toLowerCase() === "import")
+  )
+    choices = choices.filter(
+      (a) =>
+        !a.employeeId ||
+        (a.allSocieties &&
+          a.modules?.includes("societies") &&
+          a.modules.includes("society/overview")),
+    );
+  if (root === "tenders")
+    choices = choices.filter(
+      (a) =>
+        !a.employeeId ||
+        a.modules?.includes("tenders") ||
+        (read && a.modules?.includes("society/tender")),
+    );
+  if (!choices.length) deny();
+  res.locals.scopes = choices;
+  res.locals.pmc = choices[0];
+  const upload =
+    req.is("multipart/form-data") &&
+    (root === "files" ||
+      (["societies", "developers"].includes(root) &&
+        id.toLowerCase() === "import"));
+  const requested = req.query.workspaceId ?? req.body?.workspaceId;
+  const recordId =
+    root === "teamspace"
+      ? part
+      : root === "societies" && id.toLowerCase() !== "import"
+        ? id
+        : root === "developers" &&
+            !["export", "import"].includes(id.toLowerCase())
+          ? id
+          : ["files", "permission-masters", "tenders"].includes(root)
+            ? id
+            : "";
+  if (recordId && companies.length > 1) {
+    selectScope(
+      res,
+      await resolveRecord(
+        root,
+        recordId,
+        id.toLowerCase(),
+        choices.map((a) => a.workspaceId),
+      ),
+    );
+  } else if (!recordId && root === "tenders" && !read && req.body?.societyId) {
+    selectScope(
+      res,
+      await resolveRecord(
+        "societies",
+        String(req.body.societyId),
+        "",
+        choices.map((a) => a.workspaceId),
+      ),
+    );
+  } else if (
+    root === "societies" &&
+    req.method === "PATCH" &&
+    Array.isArray(req.body) &&
+    req.body.length &&
+    companies.length > 1
+  ) {
+    const nums = req.body.map((item) => societyNumber(item?.id));
+    const targets = await db.pmcSociety.findMany({
+      where: {
+        number: { in: nums },
+        workspaceId: { in: choices.map((a) => a.workspaceId) },
+      },
+      select: { workspaceId: true },
+    });
+    if (targets.length !== new Set(nums).size) throw missing();
+    if (new Set(targets.map((t) => t.workspaceId)).size > 1)
+      throw new HttpError(400, "Save one company's societies at a time.");
+    selectScope(res, targets[0].workspaceId);
+  } else if (
+    !upload &&
+    (requested !== undefined ||
+      ["terms", "profile", "employees", "permission-masters"].includes(root) ||
+      (!read && ["developers", "teamspace", "societies"].includes(root)))
+  ) {
+    selectScope(res, requested);
+  }
+  if (req.body && Object.hasOwn(req.body, "workspaceId"))
+    delete req.body.workspaceId;
+  const actor: Actor = res.locals.pmc;
+  if (
+    !actor.employeeId ||
+    (root === "societies" && id.toLowerCase() === "import")
+  )
+    return next();
+  const has = (key: string) => actor.modules!.includes(key);
+  const society = (key: string) => {
+    if (!canSee(actor, key)) throw new HttpError(404, "Society not found.");
+  };
   if ((root === "employees" || root === "profile") && !read) deny();
   if (root === "societies") {
-    if (id && id !== "import") {
+    if (id && id.toLowerCase() !== "import") {
       society(id.toUpperCase());
       const parts: Record<string, string> = {
         premises: "members",
@@ -98,7 +285,7 @@ export const guard: RequestHandler = async (req, res, next) => {
     if (id) {
       const tender = await db.pmcTender.findFirstOrThrow({
         where: {
-          id: decodeURIComponent(req.path.split("/")[2]),
+          id,
           society: { workspaceId: actor.workspaceId },
         },
         select: { societyNumber: true },

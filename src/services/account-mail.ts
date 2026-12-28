@@ -1,3 +1,4 @@
+import { modern } from "./company-login.js";
 import { mailReady, send } from "./workspace-mail.js";
 
 function escape(value: string) {
@@ -19,6 +20,25 @@ function frame(title: string, content: string) {
 }
 const panel =
   "background:#eff5ff;border:1px solid #cddff6;border-radius:10px;padding:16px 18px;margin:20px 0";
+export async function notifyUsername(email: string, username: string) {
+  const login = new URL(
+    "/login",
+    process.env.PMC_PORTAL_ORIGIN || process.env.TENDER_PORTAL_ORIGIN,
+  );
+  if (login.protocol !== "https:")
+    throw new Error("Configure the HTTPS portal URL before sending.");
+  await send(
+    email,
+    "Your Stallion PMC username",
+    frame(
+      "Your permanent username",
+      `<p>When the new sign-in page appears, enter this username and your existing password.</p>
+ <div style="${panel}"><strong>${escape(username)}</strong></div>
+ <p>Your company records and access are unchanged. Use Forgot password on the sign-in page if you need a new password.</p>
+ <p><a href="${escape(login.href)}" style="display:inline-block;background:#1456bd;color:white;text-decoration:none;padding:12px 22px;border-radius:8px">Open Stallion PMC</a></p>`,
+    ),
+  );
+}
 export async function sendCode(email: string, code: string) {
   await send(
     email,
@@ -30,7 +50,7 @@ export async function sendCode(email: string, code: string) {
   );
 }
 export async function sendAccess(
-  user: { email: string; name: string },
+  user: { email: string; name: string; username: string | null },
   password: string,
   token: string,
 ) {
@@ -57,7 +77,13 @@ export async function sendAccess(
       "Your Stallion PMC workspace is ready",
       frame(
         "Welcome to your PMC workspace",
-        `<p>Hello ${escape(user.name)},</p>
+        modern()
+          ? `<p>Hello ${escape(user.name)},</p>
+<p>Your company workspace is ready. Use this permanent username to sign in.</p>
+<div style="${panel}">Username<br><strong style="font-size:19px">${escape(user.username || "")}</strong></div>
+<p><a href="${escape(link.href)}" style="display:inline-block;padding:13px 24px;color:#fff;background:#1456bd;text-decoration:none;font-weight:bold;border-radius:8px">Create password &rarr;</a></p>
+<p>This link expires in 24 hours and works until you set your password. If it expires, choose Forgot password on the sign-in page.</p>`
+          : `<p>Hello ${escape(user.name)},</p>
  <p>Your account is ready. Open your workspace to manage your societies, tenders and team.</p>
  <p style="margin:26px 0"><a href="${escape(link.href)}" style="display:inline-block;padding:13px 24px;color:#fff;background:#1456bd;text-decoration:none;font-weight:bold;border-radius:8px">Open my workspace &rarr;</a></p>
  <p>This sign-in link works once. You can also sign in with the details below.</p>
