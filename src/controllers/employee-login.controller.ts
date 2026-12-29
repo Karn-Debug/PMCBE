@@ -55,7 +55,7 @@ export async function sendOtp(req: Request, res: Response) {
     otp = fixed || String(randomInt(1000, 10000));
   const key = process.env.BREVO_API_KEY,
     sender = process.env.BREVO_SMS_SENDER;
-  if (!fixed && (!key || !sender)) throw unavailable();
+  // if (!fixed && (!key || !sender)) throw unavailable();
   const id = employeeLoginId(req, challenge);
   const registered = await db.$transaction(async (tx) => {
     await tx.pmcEmployeeLogin.deleteMany({
