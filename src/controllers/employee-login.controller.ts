@@ -73,9 +73,9 @@ export async function sendOtp(req: Request, res: Response) {
   const key = process.env.BREVO_API_KEY;
   const sender = process.env.BREVO_SMS_SENDER;
 
-  if (!fixed && (!key || !sender)) {
-    throw unavailable();
-  }
+  // if (!fixed && (!key || !sender)) {
+  //   throw unavailable();
+  // }
 
   const id = employeeLoginId(req, challenge);
 
@@ -154,7 +154,7 @@ export async function sendOtp(req: Request, res: Response) {
 
       console.error("Employee OTP delivery failed");
 
-      throw unavailable();
+      // throw unavailable();
     }
   }
 
