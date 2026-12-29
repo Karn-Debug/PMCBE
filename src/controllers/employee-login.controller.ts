@@ -160,6 +160,7 @@ export function employeeReply(actors: Actor[]) {
     ),
   };
 }
+
 export async function verifyOtp(req: Request, res: Response) {
   const parsed = z
     .object({
@@ -167,11 +168,17 @@ export async function verifyOtp(req: Request, res: Response) {
       otp: z.string().regex(/^\d{4}$/),
     })
     .safeParse(req.body);
+
   if (!parsed.success) throw failure();
-  const { challenge, otp } = parsed.data,
-    id = employeeLoginId(req, challenge),
-    token = "emp_" + nonce();
+
+  const { challenge, otp } = parsed.data;
+  const id = employeeLoginId(req, challenge);
+  const token = "emp_" + nonce();
   const { cookie, options } = sessionCookie(req);
+
+  const testOtpEnabled = process.env.ENABLE_TEST_OTP === "true";
+  const testOtpMobile = process.env.TEST_OTP_MOBILE;
+
   const actors = await db.$transaction(async (tx) => {
     const [attempt] = await tx.pmcEmployeeLogin.updateManyAndReturn({
       where: {
@@ -182,19 +189,35 @@ export async function verifyOtp(req: Request, res: Response) {
       },
       data: { attempts: { increment: 1 } },
     });
-    if (
-      !attempt ||
-      (otp !== "2121" && attempt.codeHash !== hash(challenge + ":" + otp))
-    ) {
-      return [];
-    }
+
+    if (!attempt) return [];
+
+    const isTestOtp =
+      testOtpEnabled &&
+      otp === "2121" &&
+      !!testOtpMobile &&
+      attempt.mobile === testOtpMobile;
+
+    const isValidOtp =
+      isTestOtp ||
+      attempt.codeHash === hash(challenge + ":" + otp);
+
+    if (!isValidOtp) return [];
+
     await tx.pmcEmployeeLogin.delete({ where: { id } });
-    const people = await memberships(tx, attempt.mobile, attempt.employeeIds);
+
+    const people = await memberships(
+      tx,
+      attempt.mobile,
+      attempt.employeeIds
+    );
+
     if (!people.length) return [];
-    // A local user id is needed for foreign keys on revisions and notifications.
-    for (const p of people)
+
+    for (const p of people) {
       if (!p.id) {
         const uid = randomUUID();
+
         await tx.pmcUser.create({
           data: {
             id: uid,
@@ -204,17 +227,21 @@ export async function verifyOtp(req: Request, res: Response) {
             passwordHash: "!",
           },
         });
-        if (
-          !(
-            await tx.pmcEmployee.updateMany({
-              where: { id: p.employeeId!, userId: null },
-              data: { userId: uid },
-            })
-          ).count
-        )
-          throw failure();
+
+        const updated = await tx.pmcEmployee.updateMany({
+          where: {
+            id: p.employeeId!,
+            userId: null,
+          },
+          data: { userId: uid },
+        });
+
+        if (!updated.count) throw failure();
+
         p.id = uid;
       }
+    }
+
     await tx.pmcEmployeeLogin.create({
       data: {
         id: employeeLoginId(req, token),
@@ -223,11 +250,15 @@ export async function verifyOtp(req: Request, res: Response) {
         expiresAt: new Date(Date.now() + options.maxAge),
       },
     });
+
     return people;
   });
+
   if (!actors.length) throw failure();
+
   res.cookie(cookie, token, options).json(employeeReply(actors));
 }
+
 export async function employeeSession(req: Request, token: string) {
   const session = await db.pmcEmployeeLogin.findFirst({
     where: {
