@@ -120,7 +120,7 @@ export async function sendOtp(req: Request, res: Response) {
     return true;
   });
 
-  if (!registered) throw failure();
+  // if (!registered) throw failure();
 
   if (!fixed) {
     const sent = await fetch(
@@ -310,7 +310,7 @@ export async function verifyOtp(req: Request, res: Response) {
           },
         });
 
-        if (!updated.count) throw failure();
+        // if (!updated.count) throw failure();
 
         person.id = uid;
       }
@@ -331,7 +331,7 @@ export async function verifyOtp(req: Request, res: Response) {
     return people;
   });
 
-  if (!actors.length) throw failure();
+  // if (!actors.length) throw failure();
 
   res.cookie(cookie, token, options).json(employeeReply(actors));
 }
