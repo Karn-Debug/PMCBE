@@ -28,6 +28,8 @@ test("PMC workspace workflows", async (t) => {
   const env = { ...process.env };
   Object.assign(process.env, {
     BREVO_API_KEY: "",
+    NODE_ENV: "test",
+    EMPLOYEE_DEFAULT_OTP: "2121",
     GOOGLE_MAPS_API_KEY: "",
     PMC_AADHAAR_KEY: Buffer.alloc(32, 4).toString("base64"),
   });
@@ -317,13 +319,17 @@ test("PMC workspace workflows", async (t) => {
       let emp = (await client.post(employees).send(form).expect(201)).body;
       await client.post(employees).send(form).expect(409);
       const staff = request.agent(app);
-      await db.pmcUser.update({
-        where: { id: emp.userId },
-        data: { passwordHash: await bcrypt.hash(password, 4) },
-      });
-      const login = () =>
-        staff.post(api + "/auth/login").send({ email: form.email, password });
-      await login().expect(200);
+      const login = async (status: number) => {
+        const { body } = await staff
+          .post(api + "/auth/employee/send-otp")
+          .send({ mobile: form.mobile })
+          .expect(200);
+        await staff
+          .post(api + "/auth/employee/verify-otp")
+          .send({ challenge: body.challenge, otp: "2121" })
+          .expect(status);
+      };
+      await login(200);
       assert.equal((await staff.get(api + "/societies")).body.length, 1);
       await staff.get(api + "/societies/" + second.id + "/fees").expect(404);
       await staff.get(path + "/fees").expect(403);
@@ -393,12 +399,12 @@ test("PMC workspace workflows", async (t) => {
           .expect(200)
       ).body;
       await staff.get(team).expect(401);
-      await login().expect(401);
+      await login(401);
       await client
         .post(employees + "/" + emp.id + "/restore")
         .send({ updatedAt: emp.updatedAt })
         .expect(200);
-      await login().expect(200);
+      await login(200);
     },
   );
 });

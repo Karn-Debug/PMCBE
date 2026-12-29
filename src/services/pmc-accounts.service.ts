@@ -1,3 +1,7 @@
+import {
+  contactWrite,
+  requireAvailableContacts,
+} from "./pmc-contact-uniqueness.js";
 import { modern, usernameFor, lockName } from "./company-login.js";
 import { checkContact, validGstin } from "./profile-validation.js";
 import bcrypt from "bcryptjs";
@@ -115,8 +119,6 @@ function application(r: Prisma.PmcAccessRequestGetPayload<{}>) {
     invitation: null,
   };
 }
-const conflict = () =>
-  new HttpError(409, "This email is already registered or awaiting review.");
 const stale = () =>
   new HttpError(
     409,
@@ -126,23 +128,10 @@ const stale = () =>
 export async function requestAccess(input: unknown) {
   const data = validate(fields.parse(input));
   await checkContact(data);
-  // Do not reveal whether the address is already registered. Never overwrite an earlier submission.
-  try {
-    await write(async (tx) => {
-      if (await tx.pmcUser.count({ where: { email: data.email } })) return;
-      await tx.pmcAccessRequest.createMany({
-        data: [data],
-        skipDuplicates: true,
-      });
-    });
-  } catch (e) {
-    if (!(
-      e instanceof Prisma.PrismaClientKnownRequestError &&
-      e.code === "P2034" &&
-      (await db.pmcAccessRequest.count({ where: { email: data.email } }))
-    ))
-      throw e;
-  }
+  await contactWrite(async (tx) => {
+    await requireAvailableContacts(tx, data);
+    await tx.pmcAccessRequest.create({ data });
+  });
 }
 export async function account(id: string) {
   const u = await db.pmcUser.findFirst({
@@ -276,7 +265,7 @@ export async function provision(input: unknown, id?: string) {
   const data = id ? undefined : validate(fields.parse(input));
   if (data) await checkContact(data);
   const creds = await credentials();
-  const result = await write(async (tx) => {
+  const result = await contactWrite(async (tx) => {
     let details = data;
     if (id) {
       const row = await tx.pmcAccessRequest.findUnique({ where: { id } });
@@ -289,11 +278,9 @@ export async function provision(input: unknown, id?: string) {
     }
     if (!details) throw stale();
     const email = details.email;
-    if (
-      (await tx.pmcUser.count({ where: { email } })) ||
-      (!id && (await tx.pmcAccessRequest.count({ where: { email } })))
-    )
-      throw conflict();
+    // The claimed request has already been removed inside this transaction.
+    // A collision rolls the claim back, keeping the pending record editable.
+    await requireAvailableContacts(tx, details);
     const workspaceId = randomUUID();
     await tx.pmcWorkspace.create({
       data: {
@@ -377,21 +364,20 @@ export async function update(id: string, input: unknown) {
     .parse(input);
   if (patch.email || patch.gstin) await checkContact(patch);
   const creds = patch.email ? await credentials() : undefined;
-  const result = await write(async (tx) => {
+  const result = await contactWrite(async (tx) => {
     const pending = await tx.pmcAccessRequest.findUnique({ where: { id } });
-    if (patch.email) {
-      const email = patch.email;
-      if (
-        (await tx.pmcAccessRequest.count({
-          where: { id: { not: id }, email },
-        })) ||
-        (await tx.pmcUser.count({ where: { id: { not: id }, email } }))
-      )
-        throw conflict();
-    }
     if (pending) {
       if (pending.rejectedAt) throw stale();
       const details = validate(storedFields.parse({ ...pending, ...patch }));
+      await requireAvailableContacts(
+        tx,
+        {
+          email: details.email !== pending.email ? details.email : undefined,
+          mobile:
+            details.mobile !== pending.mobile ? details.mobile : undefined,
+        },
+        { requestId: id },
+      );
       await tx.pmcAccessRequest.update({
         where: { id, rejectedAt: null },
         data: details,
@@ -406,6 +392,14 @@ export async function update(id: string, input: unknown) {
     if (rotate && !u.active) throw stale();
     lockName(present(u).companyName, patch.companyName);
     const next = validate({ ...present(u), ...patch });
+    await requireAvailableContacts(
+      tx,
+      {
+        email: rotate ? next.email : undefined,
+        mobile: next.mobile !== present(u).mobile ? next.mobile : undefined,
+      },
+      { userId: u.id, workspaceId: u.workspaceId },
+    );
     const profile = (u.workspace.firm?.details ?? {}) as Record<
       string,
       unknown

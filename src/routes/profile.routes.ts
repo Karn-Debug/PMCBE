@@ -1,3 +1,7 @@
+import {
+  contactWrite,
+  requireAvailableContacts,
+} from "../services/pmc-contact-uniqueness.js";
 import { scopes } from "../middleware/workspace-access.js";
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
@@ -7,7 +11,6 @@ import { db } from "../config/database.js";
 import { HttpError } from "../utils/http-error.js";
 import { societyNumber } from "../services/pmc-society.service.js";
 import {
-  write,
   checkVersion,
   short,
   required,
@@ -19,7 +22,10 @@ import {
   type Tx,
   type Actor,
 } from "../services/workspace.js";
-import { checkContact } from "../services/profile-validation.js";
+import {
+  checkContact,
+  employeeMobile,
+} from "../services/profile-validation.js";
 import { modern, lockName } from "../services/company-login.js";
 import { sendWelcome } from "../services/workspace-mail.js";
 
@@ -61,10 +67,21 @@ router.put("/profile/firm", async (req, res) => {
   const { logoFileId, ...details } = firm.parse(req.body);
   await checkContact(details);
   res.json(
-    await write(async (tx) => {
+    await contactWrite(async (tx) => {
       const old = await tx.pmcFirm.findUnique({ where: { workspaceId } });
       lockName((old?.details as { name?: string })?.name, details.name);
       checkVersion(old?.updatedAt, req.body.updatedAt);
+      const previous = old?.details as
+        { email?: string; mobile?: string } | undefined;
+      await requireAvailableContacts(
+        tx,
+        {
+          email: details.email !== previous?.email ? details.email : undefined,
+          mobile:
+            details.mobile !== previous?.mobile ? details.mobile : undefined,
+        },
+        { userId: actor.id, workspaceId },
+      );
       const [logo] = await attach(
         tx,
         actor,
@@ -106,7 +123,7 @@ export const modules = [
 ];
 const employee = z.object({
   name: required,
-  mobile: phone,
+  mobile: employeeMobile,
   email,
   designation: short.default(""),
   department: short.default(""),
@@ -182,7 +199,7 @@ const save: RequestHandler = async (req, res) => {
     deleting = req.method === "DELETE";
   if (!restoring && !deleting && input.email)
     await checkContact({ email: email.parse(input.email) }, true);
-  const { record, invite } = await write(async (tx) => {
+  const { record, invite } = await contactWrite(async (tx) => {
     const old = id
       ? await tx.pmcEmployee.findFirstOrThrow({ where: { workspaceId, id } })
       : null;
@@ -213,14 +230,18 @@ const save: RequestHandler = async (req, res) => {
         id: { not: id },
         OR: [{ mobile: data.mobile }, ...(email ? [{ email }] : [])],
       },
+      select: { mobile: true, deleted: true },
     });
-    if (conflict)
-      throw new HttpError(
-        409,
-        conflict.mobile === data.mobile
-          ? "Someone else has this mobile number."
-          : "Someone else has this email address.",
-      );
+    if (conflict) {
+      const key = conflict.mobile === data.mobile ? "mobile" : "email";
+      const label = key === "mobile" ? "mobile number" : "email address";
+      const message = conflict.deleted
+        ? "An employee with this " +
+          label +
+          " is in Deleted Employees. Restore that employee instead."
+        : "Another employee of this PMC already uses this " + label + ".";
+      throw new HttpError(409, message, { [key]: message });
+    }
     const active = restoring || (!deleting && data.active),
       deleted = deleting
         ? { on: today(), by: actor.name, reason: reason.parse(input.reason) }
@@ -230,53 +251,27 @@ const save: RequestHandler = async (req, res) => {
     if (old && (old.mobile !== data.mobile || !active)) {
       await tx.$executeRaw`UPDATE "PmcEmployeeLogin" SET "employeeIds"=array_remove("employeeIds",${old.id}) WHERE "mobile"=${old.mobile} AND ${old.id}=ANY("employeeIds")`;
     }
-    if (modern()) {
-      const identity = { name: data.name, active };
-      if (userId) {
-        await tx.pmcSession.deleteMany({ where: { userId } });
-        await tx.pmcReset.deleteMany({ where: { userId } });
-        await tx.pmcUser.update({
-          where: { id: userId, workspaceId },
+    // The employee's contact email belongs to this consultant. It must not
+    // claim a global password login, even when admins use legacy sign-in.
+    const identity = { name: data.name, active };
+    if (userId) {
+      await tx.pmcSession.deleteMany({ where: { userId } });
+      await tx.pmcReset.deleteMany({ where: { userId } });
+      await tx.pmcUser.update({
+        where: { id: userId, workspaceId },
+        data: identity,
+      });
+    } else {
+      userId = (
+        await tx.pmcUser.create({
           data: {
             ...identity,
-            email: userId + "@employee.invalid",
+            workspaceId,
+            email: randomBytes(24).toString("hex") + "@employee.invalid",
             passwordHash: "!",
           },
-        });
-      } else {
-        userId = (
-          await tx.pmcUser.create({
-            data: {
-              ...identity,
-              workspaceId,
-              email: randomBytes(24).toString("hex") + "@employee.invalid",
-              passwordHash: "!",
-            },
-          })
-        ).id;
-      }
-    } else if (email || userId) {
-      const values = {
-        name: data.name,
-        email: email || userId + "@inactive.invalid",
-        active: !!email && active,
-      };
-      const passwordHash = "!" + randomBytes(32).toString("hex");
-      if (userId) {
-        if (changed || !values.active) {
-          await tx.pmcSession.deleteMany({ where: { userId } });
-          await tx.pmcReset.deleteMany({ where: { userId } });
-        }
-        await tx.pmcUser.update({
-          where: { id: userId, workspaceId },
-          data: { ...values, ...(changed ? { passwordHash } : {}) },
-        });
-      } else
-        userId = (
-          await tx.pmcUser.create({
-            data: { ...values, workspaceId, passwordHash },
-          })
-        ).id;
+        })
+      ).id;
     }
     const values = {
       ...data,

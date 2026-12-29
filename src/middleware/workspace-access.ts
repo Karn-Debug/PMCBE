@@ -139,6 +139,21 @@ export const guard: RequestHandler = async (req, res, next) => {
   let choices = companies.filter(
     (a) => !a.employeeId || !needed || a.modules?.includes(needed),
   );
+  // The portal bootstraps these two lists even for employees who have
+  // only TeamSpace or Vault. Never borrow society access from another PMC.
+  if (root === "societies" || root === "registers") {
+    choices = choices.filter(
+      (a) => !a.employeeId || a.modules?.includes("societies"),
+    );
+    if (read && !id && !choices.length) {
+      res.json(
+        root === "societies"
+          ? []
+          : { premises: [], documents: [], meetings: [] },
+      );
+      return;
+    }
+  }
   if (
     root === "societies" &&
     req.method === "POST" &&

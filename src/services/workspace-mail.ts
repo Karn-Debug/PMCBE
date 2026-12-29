@@ -32,15 +32,15 @@ export async function sendWelcome(email: string) {
   if (!origin || !mailReady() || process.env.NODE_ENV === "test")
     return "unconfigured";
   try {
-    const link = new URL("/login#setup", origin);
+    const link = new URL("/login#employee", origin);
     if (link.protocol !== "https:" && link.hostname !== "localhost")
       return "unconfigured";
     await send(
       email,
       "Your Stallion PMC workspace",
-      '<h2>Welcome to Stallion PMC</h2><p>Use your work email to request a verification code and set your password.</p><p><a href="' +
+      '<h2>Welcome to Stallion PMC</h2><p>Choose Employee Login and enter the mobile number registered by your PMC. Use the verification code to sign in.</p><p><a href="' +
         link.href +
-        '">Set your password</a></p>',
+        '">Open PMC</a></p>',
     );
     return "sent";
   } catch {

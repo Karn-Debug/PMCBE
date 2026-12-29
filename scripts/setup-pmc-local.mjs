@@ -84,7 +84,7 @@ fs.writeFileSync(
     "HOST=127.0.0.1",
     "PORT=" + (prior.PORT || "4011"),
     "PMC_NEW_SIGN_IN=" + (prior.PMC_NEW_SIGN_IN ?? "1"),
-    "EMPLOYEE_DEFAULT_OTP=" + (prior.EMPLOYEE_DEFAULT_OTP ?? "1234"),
+    "EMPLOYEE_DEFAULT_OTP=" + (prior.EMPLOYEE_DEFAULT_OTP ?? "2121"),
     "PMC_LOCAL_RESET_OTP=" +
       (process.env.PMC_LOCAL_RESET_OTP ||
         prior.PMC_LOCAL_RESET_OTP ||

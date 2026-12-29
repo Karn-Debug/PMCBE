@@ -84,10 +84,30 @@ test("PMC company requests, owner access and admin lifecycle", async (t) => {
     .send({ ...data, active: true })
     .expect(400);
   await request(app).post(apply).send(data).expect(202);
-  await request(app)
+  const repeated = await request(app)
     .post(apply)
-    .send({ ...data, name: "repeated" })
-    .expect(202);
+    .send({
+      ...data,
+      email: " " + data.email.toUpperCase() + " ",
+      name: "repeated",
+    })
+    .expect(409);
+  assert.deepEqual(Object.keys(repeated.body.fields).sort(), [
+    "email",
+    "mobile",
+  ]);
+  const phoneOnly = { ...data, email: uid + "phone@example.test" };
+  const emailOnly = { ...data, mobile: "9876543218" };
+  const phoneConflict = await request(app)
+    .post(apply)
+    .send(phoneOnly)
+    .expect(409);
+  assert.deepEqual(Object.keys(phoneConflict.body.fields), ["mobile"]);
+  assert.deepEqual(
+    Object.keys((await send("", emailOnly).expect(409)).body.fields),
+    ["email"],
+  );
+  await send("", phoneOnly).expect(409);
   const list = (await get("?status=pending&q=" + uid).expect(200)).body;
   assert.equal(list.total, 1);
   assert.equal(list.rows[0].name, data.name);
@@ -139,7 +159,14 @@ test("PMC company requests, owner access and admin lifecycle", async (t) => {
       .send({ societyName: "First Society", city: "Mumbai", numberOfUnits: 0 })
       .expect(201)
   ).body;
-  const other = { ...data, email: uid + "2@example.test" };
+  await request(app).post(apply).send(phoneOnly).expect(409);
+  await request(app).post(apply).send(emailOnly).expect(409);
+  await send("", phoneOnly).expect(409);
+  const other = {
+    ...data,
+    mobile: "9876543211",
+    email: uid + "2@example.test",
+  };
   fail = true;
   const second = (await send("", other).expect(201)).body;
   assert.equal(second.delivery, "failed");
@@ -157,6 +184,44 @@ test("PMC company requests, owner access and admin lifecycle", async (t) => {
     .expect(200);
   assert.deepEqual((await fresh.get(api + "/societies").expect(200)).body, []);
   await fresh.get(api + "/societies/" + society.id).expect(404);
+  const editUser = (target: string, values: object) =>
+    request(app)
+      .patch(admin + "/" + target)
+      .set(headers)
+      .send(values);
+  await editUser(otherId, { mobile: data.mobile }).expect(409);
+  await editUser(otherId, { email: data.email.toUpperCase() }).expect(409);
+  await editUser(otherId, { mobile: other.mobile, email: other.email }).expect(
+    200,
+  );
+  const profile = api + "/profile/firm";
+  const old = (await fresh.get(profile).expect(200)).body;
+  await fresh
+    .put(profile)
+    .send({ ...old, mobile: data.mobile })
+    .expect(409);
+  await fresh
+    .put(profile)
+    .send({ ...old, email: data.email })
+    .expect(409);
+  await fresh.put(profile).send(old).expect(200);
+  // Simulate a shared number issued before enforcement. Unrelated edits must work.
+  await db.pmcFirm.update({
+    where: { workspaceId: second.user.workspaceId },
+    data: {
+      details: {
+        name: data.companyName,
+        email: other.email,
+        mobile: data.mobile,
+      },
+    },
+  });
+  await editUser(otherId, {
+    mobile: data.mobile,
+    address: "New address",
+  }).expect(200);
+  await editUser(otherId, { mobile: other.mobile }).expect(200);
+
   await request(app)
     .patch(admin + "/" + id)
     .set(headers)
@@ -229,9 +294,25 @@ test("PMC company requests, owner access and admin lifecycle", async (t) => {
       password: randomUUID(),
     })
     .expect(400);
-  const denied = { ...data, email: uid + "3@example.test" };
+  const denied = {
+    ...data,
+    mobile: "9876543212",
+    email: uid + "3@example.test",
+  };
   await request(app).post(apply).send(denied).expect(202);
   const pending = (await get("?status=pending&q=" + uid)).body.rows[0];
+  await editUser(pending.id, { mobile: data.mobile }).expect(409);
+  await editUser(pending.id, { email: data.email }).expect(409);
+  await editUser(otherId, { mobile: denied.mobile }).expect(409);
+  await editUser(otherId, { email: denied.email }).expect(409);
+  // A legacy conflict discovered during approval must leave the request intact.
+  await db.pmcAccessRequest.update({
+    where: { id: pending.id },
+    data: { mobile: data.mobile },
+  });
+  await send("/" + pending.id + "/approve").expect(409);
+  assert.equal((await get("/" + pending.id)).body.status, "pending");
+  await editUser(pending.id, { mobile: denied.mobile }).expect(200);
   const edit = await request(app)
     .patch(admin + "/" + pending.id)
     .set(headers)
@@ -244,6 +325,38 @@ test("PMC company requests, owner access and admin lifecycle", async (t) => {
   );
   assert.equal((await get("/" + pending.id)).body.status, "rejected");
   await send("/" + pending.id + "/approve").expect(409);
+  const race = {
+    ...data,
+    mobile: "9876543213",
+    email: uid + "race@example.test",
+  };
+  const replies = await Promise.all([
+    request(app).post(apply).send(race),
+    request(app)
+      .post(apply)
+      .send({ ...race, email: uid + "parallel@example.test" }),
+  ]);
+  assert.deepEqual(replies.map((r) => r.status).sort(), [202, 409]);
+  assert.ok(replies.find((r) => r.status === 409)?.body.fields.mobile);
+  assert.equal(
+    await db.pmcAccessRequest.count({ where: { mobile: race.mobile } }),
+    1,
+  );
+  const cross = {
+    ...data,
+    mobile: "9876543214",
+    email: uid + "cross@example.test",
+  };
+  const outcomes = await Promise.all([
+    request(app).post(apply).send(cross),
+    send("", { ...cross, email: uid + "owner@example.test" }),
+  ]);
+  assert.equal(
+    outcomes.filter((r) => r.status === 201 || r.status === 202).length,
+    1,
+  );
+  assert.ok(outcomes.find((r) => r.status === 409)?.body.fields.mobile);
+
   await request(app)
     .post(login)
     .send({ email: denied.email, password })

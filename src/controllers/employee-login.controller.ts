@@ -5,6 +5,7 @@ import { db } from "../config/database.js";
 import { hash } from "../utils/crypto.js";
 import { HttpError } from "../utils/http-error.js";
 import { Prisma } from "../generated/prisma/client.js";
+import { employeeMobile } from "../services/profile-validation.js";
 import { sessionCookie } from "./pmc-auth.controller.js";
 import { type Actor, type Tx } from "../services/workspace.js";
 
@@ -17,39 +18,55 @@ const unavailable = () =>
   );
 const live = { active: true, deleted: { equals: Prisma.DbNull } };
 const nonce = () => randomBytes(32).toString("hex");
-function fixedCode() {
-  const code = process.env.EMPLOYEE_DEFAULT_OTP?.trim();
+// A dev API can point at the same database as a deployed API. A development
+// challenge or cookie must work only in the local process that issued it.
+const localScope = nonce();
+function fixedCode(req: Request) {
+  if (
+    !["development", "test"].includes(process.env.NODE_ENV ?? "") ||
+    process.env.VERCEL ||
+    process.env.RENDER ||
+    !["localhost", "127.0.0.1", "::1"].includes(process.env.HOST || "127.0.0.1")
+  )
+    return;
+  const code = process.env.EMPLOYEE_DEFAULT_OTP?.trim() ?? "2121";
   if (!code) return;
+  const origin = req.get("origin");
   if (
     !/^\d{4}$/.test(code) ||
-    process.env.NODE_ENV === "production" ||
-    process.env.VERCEL ||
-    !["localhost", "127.0.0.1", "[::1]"].includes(
-      new URL(process.env.DATABASE_URL!).hostname,
-    )
+    !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+      req.socket.remoteAddress ?? "",
+    ) ||
+    (origin &&
+      !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(origin))
   )
     throw unavailable();
   return code;
 }
+export function employeeLoginId(req: Request, value: string) {
+  return fixedCode(req) ? "dev_" + hash(localScope + value) : hash(value);
+}
 export async function sendOtp(req: Request, res: Response) {
-  const mobile = z
-    .string()
-    .trim()
-    .regex(/^[6-9]\d{9}$/)
-    .parse(req.body?.mobile);
+  const mobile = employeeMobile.parse(req.body?.mobile);
   const challenge = nonce(),
-    fixed = fixedCode(),
+    fixed = fixedCode(req),
     otp = fixed || String(randomInt(1000, 10000));
   const key = process.env.BREVO_API_KEY,
     sender = process.env.BREVO_SMS_SENDER;
   if (!fixed && (!key || !sender)) throw unavailable();
-  const id = hash(challenge);
+  const id = employeeLoginId(req, challenge);
   const registered = await db.$transaction(async (tx) => {
     await tx.pmcEmployeeLogin.deleteMany({
       where: {
         OR: [
           { expiresAt: { lte: new Date() } },
-          { mobile, codeHash: { not: null } },
+          {
+            mobile,
+            codeHash: { not: null },
+            id: fixed
+              ? { startsWith: "dev_" }
+              : { not: { startsWith: "dev_" } },
+          },
         ],
       },
     });
@@ -90,7 +107,7 @@ export async function sendOtp(req: Request, res: Response) {
       console.error("Employee OTP delivery failed");
     }
   }
-  res.json({ challenge });
+  res.json({ challenge, ...(fixed && { local: true }) });
 }
 async function memberships(
   tx: Tx,
@@ -100,7 +117,7 @@ async function memberships(
   const employees = await tx.pmcEmployee.findMany({
     where: { ...live, mobile, id: { in: ids } },
     include: { workspace: { select: { firm: { select: { details: true } } } } },
-    orderBy: { workspaceId: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   return employees.map((e) => ({
     id: e.userId!,
@@ -112,7 +129,9 @@ async function memberships(
       (e.workspace.firm?.details as { name?: string })?.name || "PMC",
     societyIds: e.societyIds,
     allSocieties: e.allSocieties,
-    modules: e.modules,
+    modules: e.modules.includes("societies")
+      ? e.modules
+      : e.modules.filter((key) => !key.startsWith("society/")),
   }));
 }
 export function employeeReply(actors: Actor[]) {
@@ -148,7 +167,7 @@ export async function verifyOtp(req: Request, res: Response) {
     .safeParse(req.body);
   if (!parsed.success) throw failure();
   const { challenge, otp } = parsed.data,
-    id = hash(challenge),
+    id = employeeLoginId(req, challenge),
     token = "emp_" + nonce();
   const { cookie, options } = sessionCookie(req);
   const actors = await db.$transaction(async (tx) => {
@@ -191,7 +210,7 @@ export async function verifyOtp(req: Request, res: Response) {
       }
     await tx.pmcEmployeeLogin.create({
       data: {
-        id: hash(token),
+        id: employeeLoginId(req, token),
         mobile: attempt.mobile,
         employeeIds: people.map((p) => p.employeeId!),
         expiresAt: new Date(Date.now() + options.maxAge),
@@ -202,9 +221,13 @@ export async function verifyOtp(req: Request, res: Response) {
   if (!actors.length) throw failure();
   res.cookie(cookie, token, options).json(employeeReply(actors));
 }
-export async function employeeSession(token: string) {
+export async function employeeSession(req: Request, token: string) {
   const session = await db.pmcEmployeeLogin.findFirst({
-    where: { id: hash(token), codeHash: null, expiresAt: { gt: new Date() } },
+    where: {
+      id: employeeLoginId(req, token),
+      codeHash: null,
+      expiresAt: { gt: new Date() },
+    },
   });
   return session ? memberships(db, session.mobile, session.employeeIds) : [];
 }

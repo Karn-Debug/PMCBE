@@ -2,6 +2,16 @@ import { Resolver } from "node:dns/promises";
 import { z } from "zod";
 import { TOP_LEVEL_DOMAINS } from "../data/top-level-domains.js";
 
+// Store the same ten digits for profile edits, uniqueness checks and sign-in.
+export const employeeMobile = z
+  .string()
+  .trim()
+  .max(32)
+  .transform((value) =>
+    value.replace(/[ ()-]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, ""),
+  )
+  .pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a 10-digit mobile number."));
+
 async function mailDomain(host: string) {
   const resolver = new Resolver({ timeout: 1500, tries: 1 });
   const timeout = setTimeout(() => resolver.cancel(), 2500);

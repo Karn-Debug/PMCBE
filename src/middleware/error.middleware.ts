@@ -31,7 +31,7 @@ export const errorHandler = (
     return;
   }
   if (error instanceof HttpError) {
-    res.status(error.status).json({ error: error.message });
+    res.status(error.status).json({ error: error.message, fields: error.fields });
     return;
   }
   if (error instanceof multer.MulterError) {

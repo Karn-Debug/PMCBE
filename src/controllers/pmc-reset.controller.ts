@@ -41,7 +41,7 @@ export async function beginReset(req: Request, res: Response) {
     const [user] = await tx.$queryRaw<
       { id: string; email: string }[]
     >`SELECT id,email FROM "PmcUser" u WHERE active AND
-      ((username=${username} AND NOT EXISTS (SELECT 1 FROM "PmcEmployee" WHERE "userId"=u.id)) OR email=${email}) FOR UPDATE`;
+      (username=${username} OR email=${email}) AND NOT EXISTS (SELECT 1 FROM "PmcEmployee" WHERE "userId"=u.id) FOR UPDATE`;
     if (!user) return false;
     const data = {
       tokenHash: hash(challenge) + "." + hash(challenge + ":" + code),
@@ -87,7 +87,7 @@ export async function finishReset(req: Request, res: Response) {
     tokenHash,
     expiresAt: { gt: new Date() },
     attempts: { lt: 5 },
-    user: { active: true, ...(modern() ? { employee: null } : {}) },
+    user: { active: true, employee: null },
   };
   if (!(await db.pmcReset.findFirst({ where }))) {
     await db.pmcReset.updateMany({

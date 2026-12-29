@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID, randomInt } from "node:crypto";
 import { Resolver } from "node:dns/promises";
 import request from "supertest";
+import { loginLimit } from "../src/middleware/rate-limit.middleware.js";
 import { app } from "../src/app.js";
 import { db } from "../src/config/database.js";
 
@@ -20,7 +21,8 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
   Object.assign(process.env, {
     AUTH_KEY: key,
     PMC_NEW_SIGN_IN: "1",
-    EMPLOYEE_DEFAULT_OTP: "1234",
+    NODE_ENV: "test",
+    EMPLOYEE_DEFAULT_OTP: "2121",
     BREVO_API_KEY: "mock",
     BREVO_SENDER_EMAIL: "qa@example.com",
     PMC_PORTAL_ORIGIN: "https://pmc.example.com",
@@ -58,7 +60,7 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
       name: "Owner",
       companyName,
       email,
-      mobile,
+      mobile: String(Number(mobile) + i),
       address: "Mumbai",
     };
     const {
@@ -134,7 +136,7 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
           modules,
           allSocieties: i === 1,
           societyIds: [society.id],
-          ...(i === 2 ? { email } : {}),
+          email: uid + "staff@example.com",
         })
         .expect(201)
     ).body;
@@ -152,6 +154,28 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
   }
   const a = await setup(1),
     b = await setup(2);
+  const employees = api + "/employees";
+  const duplicate = await a.client
+    .post(employees)
+    .send({ name: "Duplicate", mobile: "+91 " + mobile })
+    .expect(409);
+  assert.match(duplicate.body.fields.mobile, /mobile number/);
+  const extra = {
+    name: "Other",
+    mobile: "9" + mobile.slice(1),
+    modules: ["teamspace"],
+    allSocieties: true,
+  };
+  const raced = await Promise.all(
+    [1, 2].map(() => b.client.post(employees).send(extra)),
+  );
+  assert.deepEqual(raced.map((r) => r.status).sort(), [201, 409]);
+  const other = raced.find((r) => r.status === 201)!.body;
+  await b.client
+    .patch(employees + "/" + other.id)
+    .send({ mobile, updatedAt: other.updatedAt })
+    .expect(409);
+  assert.equal((await b.client.get(employees)).body.length, 2);
   assert.equal(mail.length, 2);
   const reset = async (username: string) =>
     (
@@ -180,6 +204,9 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
       .send({ societyName: "Hidden", city: "Mumbai", numberOfUnits: 0 })
       .expect(201)
   ).body;
+  // The two owners and the employee share supertest's loopback IP. Start
+  // the employee flow with a fresh attempt budget.
+  await loginLimit.resetKey("127.0.0.1");
   const staff = request.agent(app);
   const send = async () =>
     (
@@ -188,7 +215,7 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
         .send({ mobile })
         .expect(200)
     ).body.challenge;
-  const verify = (challenge: string, otp = "1234") =>
+  const verify = (challenge: string, otp = "2121") =>
     staff.post(auth + "/employee/verify-otp").send({ challenge, otp });
   process.env.EMPLOYEE_DEFAULT_OTP = "";
   process.env.BREVO_SMS_SENDER = "Stallion";
@@ -196,9 +223,20 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
   assert.match(smsCode, /^[1-9]\d{3}$/);
   for (let i = 0; i < 5; i++) await verify(blocked, "0000").expect(401);
   await verify(blocked, smsCode).expect(401);
-  process.env.EMPLOYEE_DEFAULT_OTP = "1234";
+  delete process.env.EMPLOYEE_DEFAULT_OTP;
   const challenge = await send();
-  const reply = (await verify(challenge).expect(200)).body;
+  process.env.NODE_ENV = "production";
+  await verify(challenge).expect(401);
+  process.env.NODE_ENV = "test";
+  await verify(challenge, "0000").expect(401);
+  const verified = await verify(challenge).expect(200);
+  assert.match(verified.headers["set-cookie"][0], /pmc_session=emp_.*HttpOnly/);
+  const reply = verified.body;
+  assert.equal(reply.id, a.emp.id);
+  assert.equal(reply.companies[0].workspaceId, a.workspaceId);
+  process.env.NODE_ENV = "production";
+  await staff.get(auth + "/me").expect(401);
+  process.env.NODE_ENV = "test";
   assert.equal(reply.companies.length, 2);
   await verify(challenge).expect(401);
   assert.deepEqual((await staff.get(auth + "/me").expect(200)).body, reply);
@@ -209,6 +247,32 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
     "Firm 2",
   ]);
   await staff.get(api + "/societies/" + hidden.id).expect(404);
+  // The existing token sees grants being narrowed without another login.
+  b.emp = (
+    await b.client
+      .patch(employees + "/" + b.emp.id)
+      .send({
+        modules: b.emp.modules
+          .filter((key: string) => key !== "society/overview")
+          .concat("society/billing"),
+        updatedAt: b.emp.updatedAt,
+      })
+      .expect(200)
+  ).body;
+  const limited = (await staff.get(api + "/societies").expect(200)).body;
+  assert.equal(limited.length, 2);
+  assert.ok(
+    "contactNumber" in
+      limited.find((s: any) => s.workspaceId === a.workspaceId),
+  );
+  assert.ok(
+    !(
+      "contactNumber" in
+      limited.find((s: any) => s.workspaceId === b.workspaceId)
+    ),
+  );
+  await staff.get(api + "/societies/" + b.society.id).expect(403);
+  await staff.get(api + "/societies/" + b.society.id + "/fees").expect(200);
   const terms = api + "/societies/" + a.society.id + "/terms";
   await staff.get(api + "/societies/" + b.society.id + "/terms").expect(403);
   const html =
@@ -229,7 +293,9 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
   assert.equal(tenders.length, 2);
   assert.ok(tenders.every((r: any) => "closesAt" in r && r.workspaceId));
   for (const item of [a, b]) {
-    await staff.get(api + "/societies/" + item.society.id).expect(200);
+    await staff
+      .get(api + "/societies/" + item.society.id)
+      .expect(item === a ? 200 : 403);
     await staff
       .post(api + "/developers")
       .send({ workspaceId: item.workspaceId, name: "Builder" })
@@ -296,8 +362,29 @@ test("Username invitations, mobile sessions and workspace routing", async (t) =>
   await staff.get(api + "/societies/" + b.society.id).expect(404);
   await a.client
     .patch(api + "/employees/" + a.emp.id)
-    .send({ mobile: "9" + mobile.slice(1), updatedAt: a.emp.updatedAt })
+    .send({ mobile: String(Number(mobile) + 3), updatedAt: a.emp.updatedAt })
     .expect(200);
   await staff.get(auth + "/me").expect(401);
   await verify(await send()).expect(401);
+  await verify(
+    (
+      await staff
+        .post(auth + "/employee/send-otp")
+        .send({ mobile: extra.mobile })
+        .expect(200)
+    ).body.challenge,
+  ).expect(200);
+  assert.equal(
+    (await staff.get(auth + "/me")).body.companies[0].workspaceId,
+    b.workspaceId,
+  );
+  assert.deepEqual((await staff.get(api + "/societies").expect(200)).body, []);
+  assert.deepEqual((await staff.get(api + "/registers").expect(200)).body, {
+    premises: [],
+    documents: [],
+    meetings: [],
+  });
+  await staff.get(api + "/societies/" + b.society.id).expect(403);
+  await staff.post(auth + "/logout").expect(204);
+  await staff.get(auth + "/me").expect(401);
 });

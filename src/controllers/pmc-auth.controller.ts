@@ -16,7 +16,10 @@ export function sessionCookie(req: Request) {
   };
 }
 import { modern, usernameInput } from "../services/company-login.js";
-import { employeeSession } from "./employee-login.controller.js";
+import {
+  employeeLoginId,
+  employeeSession,
+} from "./employee-login.controller.js";
 import { access } from "../middleware/workspace-access.js";
 const publicFields = {
   username: true,
@@ -44,7 +47,10 @@ export async function login(req: Request, res: Response) {
   const user = await db.pmcUser.findUnique({
     where: username
       ? { username, employee: null }
-      : { email: credentials.shape.email.parse(req.body?.email) },
+      : {
+          email: credentials.shape.email.parse(req.body?.email),
+          employee: null,
+        },
     include: { loginInvite: true },
   });
   if (
@@ -63,7 +69,9 @@ export async function invitationLogin(req: Request, res: Response) {
       token: z.string().regex(/^[a-f0-9]{64}$/),
     })
     .parse(req.body);
-  const user = await db.pmcUser.findUnique({ where: { email } });
+  const user = await db.pmcUser.findUnique({
+    where: { email, employee: null },
+  });
   if (!user?.active) throw expired();
   await signIn(req, res, user, hash(token));
 }
@@ -185,7 +193,7 @@ export async function authenticate(
   if (typeof token !== "string")
     throw new HttpError(401, "Sign in to continue.");
   if (token.startsWith("emp_")) {
-    const actors = await employeeSession(token);
+    const actors = await employeeSession(req, token);
     if (!actors.length)
       throw new HttpError(401, "Your session has expired. Sign in again.");
     res.locals.companies = actors;
@@ -196,7 +204,7 @@ export async function authenticate(
     where: {
       id: hash(token),
       expiresAt: { gt: new Date() },
-      user: { active: true, ...(modern() && { employee: null }) },
+      user: { active: true, employee: null },
     },
     select: { user: { select: publicFields } },
   });
@@ -209,7 +217,7 @@ export async function logout(req: Request, res: Response) {
   const { cookie, options } = sessionCookie(req);
   if (req.cookies[cookie]?.startsWith("emp_"))
     await db.pmcEmployeeLogin.deleteMany({
-      where: { id: hash(req.cookies[cookie]) },
+      where: { id: employeeLoginId(req, req.cookies[cookie]) },
     });
   else if (req.cookies[cookie])
     await db.pmcSession.deleteMany({
